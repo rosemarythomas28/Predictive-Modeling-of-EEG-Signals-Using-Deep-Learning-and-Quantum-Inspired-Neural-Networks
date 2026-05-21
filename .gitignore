@@ -1,5 +1,16 @@
 __pycache__/
 *.pyc
+.ipynb_checkpoints/
+venv/
+.env
+
+*.pth
+*.pt
+*.h5
+
+.DS_Store
+*.log__pycache__/
+*.pyc
 *.pyo
 *.pyd
 
