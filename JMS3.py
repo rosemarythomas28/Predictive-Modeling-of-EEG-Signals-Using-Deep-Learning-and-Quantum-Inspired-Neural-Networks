@@ -1,0 +1,151 @@
+import numpy as np
+import mne
+import os
+import glob
+import time
+import matplotlib.pyplot as plt
+import pandas as pd
+from scipy.signal import iirnotch, filtfilt, hilbert
+from scipy import stats
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
+import tensorflow as tf
+from tensorflow import keras
+from tensorflow.keras import layers
+
+# ----------------------------- 
+# Parameters
+# ----------------------------- 
+sampling_rate = 256.0
+NS = 100000
+mad_threshold = 11
+l_freq = 8
+h_freq = 13
+notch_freq = 60.0
+batch_size = 256
+epochs = 50
+
+# ----------------------------- 
+# Preprocessing Functions
+# ----------------------------- 
+def notch_filter(data, sfreq, freq=60.0, Q=30):
+    b, a = iirnotch(w0=freq, Q=Q, fs=sfreq)
+    return filtfilt(b, a, data)
+
+def bandpass_filter(data, sfreq, l_freq, h_freq):
+    return mne.filter.filter_data(
+        data.astype(np.float64), sfreq=sfreq, l_freq=l_freq, h_freq=h_freq,
+        method="fir", phase="minimum", fir_window="hamming",
+        fir_design="firwin", verbose=False
+    )
+
+def MAD(data, mad_threshold):
+    median = np.median(data)
+    mad = np.median(np.abs(data - median))
+    mad = mad if mad != 0 else 1e-6
+    threshold = mad_threshold * mad
+    lower, upper = median - threshold, median + threshold
+    return np.clip(data, lower, upper)
+
+def preprocess_channel(channel_data, sfreq, l_freq, h_freq, notch_freq, mad_threshold):
+    channel_data = channel_data * 1e6
+    channel_data = notch_filter(channel_data, sfreq, freq=notch_freq)
+    channel_data = bandpass_filter(channel_data, sfreq, l_freq, h_freq)
+    channel_data = MAD(channel_data, mad_threshold)
+    return channel_data
+
+# ----------------------------- 
+# Data Loading Function
+# ----------------------------- 
+def load_eeg_data(file_path):
+    raw = mne.io.read_raw_edf(file_path, preload=True, verbose=False)
+    
+    F4_M1 = raw.get_data(picks=['EEG F4-M1']).squeeze()
+    F4_M1 = preprocess_channel(F4_M1, sampling_rate, l_freq, h_freq, notch_freq, mad_threshold)
+    
+    O2_M1 = raw.get_data(picks=['EEG O2-M1']).squeeze()
+    O2_M1 = preprocess_channel(O2_M1, sampling_rate, l_freq, h_freq, notch_freq, mad_threshold)
+    
+    C3_M2 = raw.get_data(picks=['EEG C3-M2']).squeeze()
+    C3_M2 = preprocess_channel(C3_M2, sampling_rate, l_freq, h_freq, notch_freq, mad_threshold)
+    
+    C4_M1 = raw.get_data(picks=['EEG C4-M1']).squeeze()
+    C4_M1 = preprocess_channel(C4_M1, sampling_rate, l_freq, h_freq, notch_freq, mad_threshold)
+    
+    X = np.column_stack((F4_M1[:NS], O2_M1[:NS], C3_M2[:NS]))
+    y = C4_M1[:NS]
+    
+    return X, y
+
+# ----------------------------- 
+# Load Data
+# ----------------------------- 
+train_path = '/home/miglab/Desktop/edt/Train/'
+test_path = '/home/miglab/Desktop/edt/Test/'
+
+train_files = sorted(glob.glob(os.path.join(train_path, '*.edf')))[:5] 
+test_files = sorted(glob.glob(os.path.join(test_path, '*.edf')))[:2]   
+
+print(f"Loading {len(train_files)} training files...")
+X_train_list, y_train_list = [], []
+for file in train_files:
+    X, y = load_eeg_data(file)
+    X_train_list.append(X)
+    y_train_list.append(y)
+
+print(f"Loading {len(test_files)} test files...")
+X_test_list, y_test_list = [], []
+for file in test_files:
+    X, y = load_eeg_data(file)
+    X_test_list.append(X)
+    y_test_list.append(y)
+
+X_train = np.vstack(X_train_list)
+y_train = np.hstack(y_train_list)
+X_test = np.vstack(X_test_list)
+y_test = np.hstack(y_test_list)
+
+sample_size = min(100000, len(X_train))
+indices = np.random.choice(len(X_train), sample_size, replace=False)
+X_train = X_train[indices]
+y_train = y_train[indices]
+
+# ----------------------------- 
+# Scaling
+# ----------------------------- 
+scaler_X = StandardScaler()
+scaler_y = StandardScaler()
+
+X_train_scaled = scaler_X.fit_transform(X_train)
+X_test_scaled = scaler_X.transform(X_test)
+
+y_train_scaled = scaler_y.fit_transform(y_train.reshape(-1, 1)).flatten()
+y_test_scaled = scaler_y.transform(y_test.reshape(-1, 1)).flatten() 
+
+# ----------------------------- 
+# Metrics Definitions
+# ----------------------------- 
+def psnr(y_true, y_pred):
+    mse = np.mean((y_true - y_pred) ** 2)
+    if mse == 0: return 100
+    max_pixel = np.max(np.abs(y_true))
+    return 20 * np.log10(max_pixel / np.sqrt(mse))
+
+def phase_loss_degrees(y_true, y_pred):
+    analytic_true = hilbert(y_true)
+    analytic_pred = hilbert(y_pred)
+    phase_true = np.angle(analytic_true)
+    phase_pred = np.angle(analytic_pred)
+    loss_rad = np.mean(np.abs(phase_true - phase_pred))
+    return np.degrees(loss_rad)
+
+def cohens_d(y_true, y_pred):
+    """Cohen's d effect size between actual and predicted signals."""
+    diff = y_true - y_pred
+    pooled_std = np.sqrt((np.std(y_true, ddof=1)**2 + np.std(y_pred, ddof=1)**2) / 2)
+    if pooled_std == 0:
+        return 0.0
+    return np.mean(diff) / pooled_std
+
+def expected_calibration_error(y_true, y_pred, n_bins=10):
+    """
