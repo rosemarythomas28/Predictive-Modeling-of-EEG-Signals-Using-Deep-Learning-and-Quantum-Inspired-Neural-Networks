@@ -1,17 +1,3 @@
-""" Quantum Inspired Neural Network (QNN) for EEG Signal Reconstruction
-====================================================================
-Purpose: Quantum-inspired model using rotation-based transformations
-Task: Predict target EEG channel (C4-M1) from multiple input channels
-Architecture: Quantum Linear layers with rotation gates
-Features: Hilbert transform features (real + imaginary components)
-
-IMPROVEMENTS:
-1. Correct data split: Train (SN001-SN010), Test (SN011-SN021, excluding SN014)
-2. Basic QNN architecture only
-3. Better regularization
-4. Comprehensive metrics and visualization (including Params, Train Time, PSNR)
-5. NEW: Phase Loss (degrees) and Inference Time added
-"""
 
 import numpy as np
 import torch
