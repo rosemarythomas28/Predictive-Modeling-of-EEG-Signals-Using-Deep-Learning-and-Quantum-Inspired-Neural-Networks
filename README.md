@@ -141,15 +141,18 @@ Key improvements include:
 
 ---
 
-# Requirements
+## Requirements
 
-Install dependencies using:
-
-```bash
-pip install -r requirements.txt
-```
-
----
+- Python 3.10+
+- NumPy
+- SciPy
+- Scikit-learn
+- PyTorch
+- TensorFlow/Keras
+- MNE
+- Matplotlib
+- Pandas
+- Joblib
 
 # Run
 
