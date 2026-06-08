@@ -57,18 +57,77 @@ datasets/README.md
 # Repository Structure
 
 ```text
-code/
-    HMC/
-    EEGMAT/
-    common/
-
-datasets/
-figures/
-results/
-report/
+Predictive-Modeling-of-EEG-Signals-Using-Deep-Learning-and-Quantum-Inspired-Neural-Networks
+│
+├── code/
+│   ├── HMC/
+│   │   ├── cnn_1d.py
+│   │   ├── fan.py
+│   │   ├── lgbm.py
+│   │   ├── lstm.py
+│   │   ├── phinnet.py
+│   │   ├── rf.py
+│   │   ├── svr.py
+│   │   └── analyze_results.py
+│   │
+│   └── EEGMAT/
+│       ├── Cnn.py
+│       ├── fan.py
+│       ├── lgbm.py
+│       ├── lstm.py
+│       ├── phinnet.py
+│       ├── rf.py
+│       └── svr.py
+│
+├── results/
+│   ├── HMC/
+│   │   ├── CNN/
+│   │   ├── FAN/
+│   │   ├── LSTM/
+│   │   ├── LightGBM/
+│   │   ├── PHINNET/
+│   │   ├── RF/
+│   │   └── SVR/
+│   │
+│   └── EEGMAT/
+│       ├── CNN/
+│       ├── FAN/
+│       ├── LSTM/
+│       ├── LightGBM/
+│       ├── PHINNET/
+│       ├── RF/
+│       └── SVR/
+│
+├── models/
+│   ├── HMC/
+│   │   ├── CNN models and scalers
+│   │   ├── FAN models and scalers
+│   │   ├── LSTM models and scalers
+│   │   ├── LightGBM models and scalers
+│   │   ├── SVR models and scalers
+│   │   └── RF scalers
+│   │
+│   └── EEGMAT/
+│       ├── CNN models and scalers
+│       ├── FAN models and scalers
+│       ├── LSTM models and scalers
+│       ├── LightGBM models and scalers
+│       ├── PHINNET models and scalers
+│       ├── RF models and scalers
+│       └── SVR models and scalers
+│
+├── manuscript/
+│   ├── README.md
+│   └── overleaf_source/
+│       ├── main.tex
+│       ├── reference.bib
+│       └── figures
+│
+├── figures/
+│   └── Architecture and result figures
+│
+└── README.md
 ```
-
----
 
 # Results
 
