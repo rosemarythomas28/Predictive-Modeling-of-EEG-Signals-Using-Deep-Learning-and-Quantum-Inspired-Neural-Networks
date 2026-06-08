@@ -1,11 +1,4 @@
-""" Random Forest Neural Network for EEG Signal Reconstruction
-====================================================================
-Purpose: Random Forest model for EEG channel prediction
-Task: Predict target EEG channel (Cz) from multiple input channels
-Architecture: RandomForestRegressor (n_estimators=100, max_depth=10)
-Features: Bandpass-filtered raw values from 6 channels = 6 features
-Dataset: EEGMAT (pre-split Train / Val / Test folders)
-"""
+
 
 import numpy as np
 import mne
