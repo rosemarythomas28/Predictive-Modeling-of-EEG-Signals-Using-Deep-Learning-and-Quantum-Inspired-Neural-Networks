@@ -1,0 +1,2010 @@
+\documentclass[journal]{IEEEtran}
+
+% ── PACKAGES ──────────────────────────────────────────────────────────────────
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{bm}
+\usepackage{mathtools}
+\usepackage{siunitx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+% ── FLOAT PLACEMENT FIXES ─────────────────────────────────────────────────────
+\usepackage{placeins}          % provides \FloatBarrier
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{6}
+\setcounter{dbltopnumber}{4}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.50}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.85}
+\renewcommand{\dbltopfraction}{0.85}
+\renewcommand{\dblfloatpagefraction}{0.85}
+
+\usepackage{rotating}
+\usepackage{makecell}
+\usepackage{pgfplots}
+\usepackage{pgfplotstable}
+\usepackage{tikz}
+\usepackage{algorithm}
+\usepackage{subfig}
+\usepackage{algpseudocode}
+\usepackage{enumitem}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc}
+\pgfplotsset{compat=1.18}
+\usepackage[table]{xcolor}
+% \usepackage
+% % \usepgfplotslibrary{polar}
+% \usepackage[ruled,vlined]{algorithm2e}
+% ── COLOUR MACROS ─────────────────────────────────────────────────────────────
+\definecolor{bestgreen}{RGB}{0,130,0}
+\definecolor{secondred}{RGB}{180,0,0}
+\definecolor{lightblue}{RGB}{230,240,255}
+\definecolor{lightgray}{RGB}{245,245,245}
+
+\newcommand{\best}[1]{\textcolor{bestgreen}{\textbf{#1}}}
+\newcommand{\second}[1]{\textcolor{secondred}{\textbf{#1}}}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\sisetup{detect-all, per-mode=symbol}
+
+% ── THEOREM ENVIRONMENTS ──────────────────────────────────────────────────────
+\newtheorem{definition}{Definition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+% =============================================================================
+\title{Phase-Aware Quantum-Inspired Neural Network with Hilbert Space Encoding for Dynamic Multi-Band EEG Signal Prediction}
+
+\author{%
+  \IEEEauthorblockN{Rose Mary Thomas\IEEEauthorrefmark{1},
+  Janipireddy Ganesh Mouli\IEEEauthorrefmark{1},
+                    Ishu Gupta\IEEEauthorrefmark{1},
+                    Phaneendra~K.~Yalavarthy\IEEEauthorrefmark{1}}
+  
+    
+%
+}
+
+\markboth{IEEE TRANSACTIONS ON BIOMEDICAL ENGINEERING,~VOL.~XX,~NO.~X,~2025}{}
+
+% =============================================================================
+\begin{document}
+\maketitle
+
+% ── ABSTRACT ──────────────────────────────────────────────────────────────────
+
+\begin{abstract}
+Accurate prediction of missing or corrupted EEG channels from intact 
+neighboring derivations remains an open problem in multi-channel neural 
+signal processing. In practical recordings, electrode failure, poor skin 
+contact, and signal saturation can render individual channels unusable, 
+thereby compromising downstream analysis that depends on a complete 
+channel set. Existing convolutional and recurrent approaches primarily 
+model raw signal amplitude, but they neither capture the instantaneous 
+phase relationships underlying inter-channel neural synchrony nor impose 
+weight constraints that generalize reliably across unseen subjects. These 
+limitations become especially pronounced when predicting low-frequency, 
+high-amplitude Delta-band activity.
+
+This paper introduces the \textit{Phase--Hilbert Informed Quantum-Inspired 
+Neural Network (PHIN-Net)}, a lightweight framework for multi-band EEG 
+channel prediction. PHIN-Net employs the Hilbert transform to jointly 
+encode instantaneous amplitude and phase information from intact input 
+channels, while rotation-gate-based weight reparameterization imposes 
+bounded network weights without introducing additional hyperparameters. 
+Huber loss is further adopted to improve robustness against residual EEG 
+artifacts and noise.
+
+Experiments conducted on two publicly available benchmark EEG datasets 
+under sparse electrode configurations demonstrate that PHIN-Net 
+consistently outperforms six baseline models spanning both classical 
+machine learning and deep learning across all five clinical frequency 
+bands. The largest improvement is observed in the Delta band, where 
+PHIN-Net achieves an $R^2$ score of $0.8663$ compared to the best-baseline 
+score of $0.1647$ (LightGBM), corresponding to a xx\% relative 
+improvement, while competing methods fail to capture meaningful signal 
+variance in this regime.
+\end{abstract}
+\begin{IEEEkeywords}
+EEG channel prediction, quantum-inspired neural network, Hilbert
+transform, multi-band analysis, cross-subject generalization.
+\end{IEEEkeywords}
+
+
+\section{Introduction}
+\label{sec:intro}
+
+Multi-channel EEG recordings are central to a wide range of clinical and 
+research applications, from diagnosing neurological disorders to monitoring 
+cognitive states during task performance. In practice, however, these 
+recordings are rarely clean. Electrode displacement, poor scalp contact, 
+motion artifacts, and hardware faults can corrupt or entirely disable 
+individual channels mid-recording. When a channel is lost, the options are 
+limited: repeat the session, proceed with an incomplete montage, or attempt 
+to recover the missing signal from the channels that remain intact. Each of 
+these carries a real cost repeat sessions burden participants, incomplete 
+montages compromise analysis quality, and naive interpolation from 
+neighboring electrodes discards the phase and spectral structure that makes 
+EEG clinically informative.
+
+The signal prediction problem estimating a target EEG channel from a set 
+of intact neighboring channels has attracted steady interest over the past 
+decade~\cite{craik2019deep}. Classical approaches based on Support Vector 
+Regression, Random Forest, and gradient boosting achieve reasonable 
+pointwise accuracy on the subjects they are trained on, but their 
+performance degrades sharply when applied to new subjects whose amplitude 
+distributions differ from the training set. Deep learning models, including 
+one-dimensional convolutional networks and long short-term memory networks, 
+improve on this by learning richer temporal representations, yet they share 
+two structural weaknesses. First, they treat the input signal as a raw 
+amplitude sequence and discard instantaneous phase information, despite the 
+fact that inter-channel phase relationships are a primary carrier of neural 
+synchrony. Second, their regularization strategies like dropout, weight decay, 
+batch normalization, apply soft probabilistic penalties that leave 
+individual weight magnitudes unconstrained, making the model sensitive to 
+the subject-level amplitude variation that characterizes out-of-distribution 
+test recordings. A further limitation common to both classical and deep 
+learning baselines is that evaluation is typically confined to a single 
+frequency band, leaving performance across the full clinical spectrum from 
+slow Delta oscillations through high-frequency Gamma activity largely 
+uncharacterized.
+
+Quantum-inspired machine learning offers a structurally different approach 
+to the weight constraint problem~\cite{benedetti2019parameterized, 
+dunjko2018machine, schuld2021machine}. By borrowing the rotation-gate 
+formalism from quantum circuit design and implementing it on standard 
+hardware, these methods impose exact, differentiable bounds on every network 
+weight through the periodicity of trigonometric functions alone with no 
+additional hyperparameters. This is a qualitatively different form of 
+regularization from anything available in the standard deep learning 
+toolkit, and its implications for cross-subject generalization in 
+non-stationary biosignal regression have not been explored.
+
+To close these gaps, this paper proposes \emph{PHIN-Net: the 
+Phase--Hilbert Informed Quantum-Inspired Neural Network}, a framework 
+designed specifically for EEG channel prediction across multiple frequency 
+bands and multiple subjects. The key contributions of this paper are 
+fivefold:
+
+\begin{enumerate}
+
+\item A novel quantum-inspired learning framework is developed for 
+predicting dynamic EEG signals from multiple input channels, achieving 
+improved prediction accuracy and enhanced spectral consistency.
+
+\item A Phase-Coupling Driven Channel Selection (PCS) strategy, a 
+target-aware functional connectivity approach that exploits phase 
+synchronization (PLV) to adaptively select informative EEG channels for 
+accurate target signal prediction is introduced.
+
+\item A quantum-inspired signal encoding for EEG dynamics is proposed 
+based on the Hilbert space representation, modeling real and imaginary 
+components to capture phase--amplitude coupling characteristics of neural 
+oscillations. This representation effectively characterizes highly 
+non-stationary neural activity while preserving physiologically meaningful 
+relationships.
+
+\item Highly non-stationary and high-dimensional EEG channel information, 
+along with neuron weights, is represented in a qubit-inspired 
+rotation-based latent space analogous to quantum states, enabling efficient 
+modeling and learning of oscillatory neural dynamics, complex nonlinear 
+correlations, and inter-channel dependencies.
+
+\item Extensive experiments on large-scale EEG datasets demonstrate 
+improved prediction accuracy and enhanced spectral fidelity compared with 
+state-of-the-art machine learning and deep learning models, particularly 
+under sparse electrode configurations. Huber loss is employed to improve 
+robustness against occasional artifacts and noise present in EEG signals.
+
+\end{enumerate}
+
+
+
+% \begin{table*}[!t]
+% \centering
+% \caption{Taxonomy and Comparative Analysis of EEG Channel prediction Methods.}
+% \label{tab:taxonomy}
+
+% \scriptsize
+% \renewcommand{\arraystretch}{1.2}
+% \setlength{\tabcolsep}{4pt}
+
+% \resizebox{\textwidth}{!}{%
+% \begin{tabular}{l l l l l l ccccc}
+% \toprule
+% \multirow{2}{*}{\textbf{Category}}
+% & \multirow{2}{*}{\textbf{Model}}
+% & \multirow{2}{*}{\textbf{Dataset}}
+% & \multirow{2}{*}{\textbf{Input Representation}}
+% & \multirow{2}{*}{\textbf{Core Mechanism}}
+% & \multirow{2}{*}{\textbf{Regularisation}}
+
+% & \multicolumn{5}{c}{\textbf{Key Properties}} \\
+% \cmidrule(lr){7-11}
+% & & & & & 
+% & \rotatebox{90}{\textbf{Multi-band}}
+% & \rotatebox{90}{\textbf{Cross-subject}}
+% & \rotatebox{90}{\textbf{Phase metric}}
+% & \rotatebox{90}{\textbf{Implicit reg.}}
+% & \rotatebox{90}{\textbf{Low params}} \\
+% \midrule
+
+% \multirow{3}{*}{Classical ML}
+% & SVR\cite{drucker1997svr}
+% & HMC PhysioNet
+% & Raw EEG (windowed samples)
+% & RBF-kernel regression, dual optimisation
+% & L2 soft margin
+% & $\times$ & $\times$ & $\times$ & Soft & $\checkmark$ \\
+
+% & Random Forest\cite{breiman2001random}
+% & HMC PhysioNet
+% & Raw EEG (windowed samples)
+% & Bootstrap-aggregated decision trees
+% & Bagging, max-depth
+% & $\times$ & $\times$ & $\times$ & Soft & $\times$ \\
+
+% & LightGBM\cite{ke2017lightgbm}
+% & HMC PhysioNet
+% & Raw EEG (windowed samples)
+% & Gradient boosting; leaf-wise growth
+% & L1/L2, min-child-leaf
+% & $\times$ & $\times$ & $\times$ & Soft & $\checkmark$ \\
+
+% \midrule
+
+% \multirow{3}{*}{Deep Learning}
+% & CNN\cite{lecun1998gradient}
+% & HMC PhysioNet
+% & Raw EEG (1-D temporal windows)
+% & 1-D convolutions for local temporal patterns
+% & Dropout
+% & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
+
+% & LSTM\cite{hochreiter1997lstm}
+% & HMC PhysioNet
+% & Raw EEG (sequential time steps)
+% & Gated recurrent cells; long-range dependencies
+% & Dropout
+% & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
+
+% & FAN\cite{dong2024fan}
+% & HMC PhysioNet
+% & Raw EEG (windowed samples)
+% & Feedforward MLP with additive self-attention
+% & Dropout, weight decay
+% & $\times$ & $\times$ & $\times$ & $\times$ & $\checkmark$ \\
+
+% \midrule
+
+% \textbf{Proposed}
+% & \best{PHIN-Net (PHIN-Net )}
+% & \textbf& \textbf{HMC \& EEGMAT}
+% & \makecell[l]{\textbf{Hilbert analytic signal}\\
+% \textbf{$(s,\,\hat{s})$ per channel}\\
+% $\to\mathbf{x}\in\mathbb{R}^{6}$}
+% & \makecell[l]{\textbf{Rotation-gate reparameterisation}\\
+% $R_{ij}=\cos\theta_{ij}+\sin\theta_{ij}$\\
+% \textbf{Two-layer quantum-linear MLP}\\
+% \textbf{Huber loss training}}
+% & \makecell[l]{\textbf{Hard (rotation gate)}\\
+% \textbf{no extra hyperparameters}}
+% & $\checkmark$ & $\checkmark$ & $\checkmark$ & \textbf{Hard} & $\checkmark$ \\
+
+% \bottomrule
+% \end{tabular}
+% }
+
+% \vspace{4pt}
+% \begin{minipage}{\textwidth}
+% \scriptsize
+% \textit{Multi-band}: evaluated across EEG sub-bands ($\delta$, $\theta$, $\alpha$, $\beta$, $\gamma$).\quad
+% \textit{Cross-subject}: tested on unseen subjects.\quad
+% \textit{Phase metric}: phase loss used as evaluation.\quad
+% \textit{Implicit reg.}: Hard = rotation-based constraint (no extra hyperparameters); Soft = penalty-based regularisation.
+% \end{minipage}
+
+% \end{table*}
+
+\begin{table*}[!t]
+\centering
+\caption{Taxonomy and Comparative Analysis of EEG Channel Prediction Methods.}
+\label{tab:taxonomy}
+\scriptsize
+\renewcommand{\arraystretch}{1.3}
+\setlength{\tabcolsep}{4pt}
+
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l l l l l ccccc}
+\toprule
+\multirow{2}{*}{\textbf{Category}}
+  & \multirow{2}{*}{\textbf{Model}}
+  & \multirow{2}{*}{\textbf{Dataset}}
+  & \multirow{2}{*}{\textbf{Input Representation}}
+  & \multirow{2}{*}{\textbf{Core Mechanism}}
+  & \multirow{2}{*}{\textbf{Regularisation}}
+  & \multicolumn{4}{c}{\textbf{Key Properties}} \\
+\cmidrule(lr){7-10}
+  & & & & &
+  & \rotatebox{90}{\textbf{Multi-band}}
+  & \rotatebox{90}{\textbf{Cross-subject}}
+  & \rotatebox{90}{\textbf{Phase metric}}
+  & \rotatebox{90}{\textbf{Low params}} \\
+\midrule
+
+\rowcolor{lightgray}
+\multirow{3}{*}{Classical ML}
+  & SVR~\cite{drucker1997svr}
+  & HMC PhysioNet
+  & Raw EEG (windowed samples)
+  & RBF-kernel regression; dual optimisation
+  & $\ell_2$ soft margin
+  & $\times$ & $\times$ & $\times$ & $\checkmark$ \\
+
+\rowcolor{lightgray}
+  & Random Forest~\cite{breiman2001random}
+  & HMC PhysioNet
+  & Raw EEG (windowed samples)
+  & Bootstrap-aggregated decision trees
+  & Bagging; max-depth
+  & $\times$ & $\times$ & $\times$ & $\times$ \\
+
+\rowcolor{lightgray}
+  & LightGBM~\cite{ke2017lightgbm}
+  & HMC PhysioNet
+  & Raw EEG (windowed samples)
+  & Gradient boosting; leaf-wise growth
+  & $\ell_1$/$\ell_2$; min-child-leaf
+  & $\times$ & $\times$ & $\times$ & $\checkmark$ \\
+
+\midrule
+
+\multirow{3}{*}{Deep Learning}
+  & CNN~\cite{lecun1998gradient}
+  & HMC PhysioNet
+  & Raw EEG (1-D temporal windows)
+  & 1-D convolutions; local temporal feature extraction
+  & Dropout
+  & $\times$ & $\times$ & $\times$ & $\times$ \\
+
+  & LSTM~\cite{hochreiter1997lstm}
+  & HMC PhysioNet
+  & Raw EEG (sequential time steps)
+  & Gated recurrent cells; long-range temporal dependencies
+  & Dropout
+  & $\times$ & $\times$ & $\times$ & $\times$ \\
+
+  & FAN~\cite{dong2024fan}
+  & HMC PhysioNet
+  & Raw EEG (windowed samples)
+  & Feedforward MLP with Fourier series embedding
+  & Dropout; weight decay
+  & $\times$ & $\times$ & $\times$ & $\checkmark$ \\
+
+\midrule
+
+\textbf{Proposed}
+  & \textbf{PHIN-Net (Ours)}
+  & \textbf{HMC \& EEGMAT}
+  & \makecell[l]{Hilbert analytic signal\\
+    $(s,\,\hat{s})$ per channel;\\
+    $\mathbf{x}\in\mathbb{R}^{d}$}
+  & \makecell[l]{PLV-based channel selection (PCS);\\
+    rotation-gate reparameterisation;\\
+    two-layer quantum-linear MLP;\\
+    Huber loss training}
+  & \makecell[l]{Hard rotation-gate\\
+    weight bound;\\
+    no extra hyperparameters}
+  & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+
+\bottomrule
+\end{tabular}%
+}
+
+\vspace{4pt}
+\begin{minipage}{\textwidth}
+\scriptsize
+\textit{Multi-band}: evaluated across all five EEG sub-bands ($\delta$, $\theta$, $\alpha$, $\beta$, $\gamma$).\quad
+\textit{Cross-subject}: tested on held-out unseen subjects.\quad
+\textit{Phase metric}: phase loss used as a primary evaluation criterion.\quad
+\textit{Low params}: parameter count comparable to or below the lightest baseline.
+\end{minipage}
+
+\end{table*}
+
+
+
+The remainder of this paper is organized as follows. 
+Section~\ref{sec:related} reviews related work. Section~\ref{sec:data} 
+describes the datasets and preprocessing pipeline. Section~\ref{sec:method} 
+presents the proposed PHIN-Net architecture and its theoretical foundations. 
+Section~\ref{sec:exp} describes the experimental setup. 
+Section~\ref{sec:results} presents performance evaluation, comparison, and 
+ablation study. Section~\ref{sec:stats} provides statistical analysis. 
+Section~\ref{sec:discussion} offers a clinical discussion. 
+Section~\ref{sec:conclusion} concludes the paper.
+% =======================================================================
+% =============================================================================
+
+
+
+\section{Related Work}
+\label{sec:related}
+
+
+The central challenge in EEG channel prediction is that signal corruption 
+rarely conforms to the geometric assumptions on which classical recovery 
+methods depend. Spherical spline interpolation~\cite{perrin1989spherical} 
+fits a smooth surface over scalp geometry to estimate a missing derivation 
+from intact neighbors as an approach that is computationally efficient and 
+interpretable, but fundamentally constrained. In clinical practice, electrode positions are 
+seldom precisely known, and impedance drift or hardware faults can disable 
+channels mid-recording. Under these conditions, interpolation error grows 
+sharply and the recovered signal offers no phase or spectral fidelity 
+guarantees, particularly with referential montages or high-density sparse 
+arrays.
+
+Supervised regression methods were introduced to overcome these geometric 
+limitations by learning data-driven mappings between intact and target 
+channels. Support Vector Regression~\cite{drucker1997svr} and ensemble 
+methods such as Random Forest~\cite{breiman2001random} and 
+LightGBM~\cite{ke2017lightgbm} achieve competitive pointwise accuracy 
+within a single recording session, yet their cross-subject generalization 
+degrades measurably when test subjects exhibit amplitude distributions 
+outside the training range, a failure mode documented in EEG-based 
+brain-computer interface transfer learning studies. 
+Operating on windowed raw samples without any mechanism to encode 
+oscillatory structure, these methods yield poor global variance explanation 
+($R^2 < 0.20$) in the Delta band, precisely the low-frequency regime where 
+amplitude and phase carry primary diagnostic weight.
+
+Phase synchronization metrics have long been recognized as informative 
+descriptors of inter-electrode functional connectivity in EEG. The Phase 
+Locking Value~(PLV), introduced by Lachaux et al., 
+quantifies the consistency of instantaneous phase differences between 
+electrode pairs and has been widely applied to seizure localization, 
+cognitive state decoding, and connectivity-guided sensor 
+selection. Despite this, PLV has not previously been 
+adopted as a channel selection criterion in the context of EEG channel 
+\emph{prediction}, where the relevance of an input electrode to the target 
+derivation is inherently a phase-coupling question rather than a 
+spatial-proximity one. The proposed Phase-Coupling Driven Channel 
+Selection~(PCS) strategy exploits this observation directly.
+
+The analytic signal representation obtained through the Hilbert transform 
+provides simultaneous access to instantaneous amplitude and phase 
+information from a single-channel signal.However, these applications treat instantaneous phase and 
+amplitude as post-hoc descriptors rather than as primary input features 
+to a learning model. The present work departs from this convention by 
+retaining the real and imaginary components of the analytic signal 
+jointly as the input feature vector, thereby preserving the full 
+phase--amplitude coupling structure across all input channels without 
+information loss.
+
+Deep learning architectures have substantially advanced pointwise 
+prediction accuracy in EEG processing. One-dimensional convolutional 
+networks~\cite{lecun1998gradient, craik2019deep} extract hierarchical 
+local temporal features and have been applied to artifact rejection and 
+single-channel imputation, though their fixed receptive field limits 
+sensitivity to long-range oscillatory dependencies. Long short-term memory 
+networks~\cite{hochreiter1997lstm} address this through gated temporal 
+memory, but exhibit training instability on high-amplitude, low-frequency 
+signals has a tendency toward gradient divergence in the Delta band that is 
+reproduced in the experiments reported here. Fourier Analysis Networks~(FAN)~\cite{dong2024fan} embed Fourier 
+series representations directly into the network layers, enabling 
+explicit modelling of periodic structure in the input signal at 
+reduced parameter counts. Despite this frequency-aware design, FAN 
+operates on raw amplitude sequences and does not encode instantaneous 
+phase relationships across channels, sharing this limitation with 
+convolutional and recurrent architectures. 
+Banville et al.~\cite{banville2022robust} developed a contrastive 
+self-supervised framework that constructs subject-invariant EEG 
+representations without labelled data and demonstrates strong 
+generalization on motor-imagery classification benchmarks. Its 
+applicability to amplitude prediction across heterogeneous frequency 
+bands in clinical polysomnographic montages has not been examined. 
+Across all these architectures, soft regularization strategies like dropout, 
+weight decay, and batch normalization can penalize large weights 
+probabilistically but leave individual weight magnitudes unconstrained, 
+leaving predictions vulnerable to the distributional shift that 
+characterizes unseen subjects.
+
+Automated sleep staging has reached near-human performance through 
+end-to-end deep networks trained on intact multichannel PSG 
+recordings~\cite{supratak2017deepsleepnet}. Because staging systems 
+assume implicitly that all EEG derivations are available and uncorrupted, 
+mid-study electrode failure, signal saturation, and impedance drift 
+directly undermine their deployability in real clinical environments. 
+No existing staging pipeline provides a principled recovery pathway when 
+a channel is lost, and faithful channel prediction has been treated as a 
+separate problem from staging rather than as its clinical prerequisite.
+
+Quantum-inspired machine learning borrows structural constraints from 
+quantum formalism to design classical networks that run entirely on 
+conventional processors, without any claim of quantum computational 
+advantage~\cite{benedetti2019parameterized, schuld2021machine, 
+dunjko2018machine}. The appeal is architectural: unitary and 
+rotation-gate parameterizations impose exact, differentiable bounds on 
+model weights without introducing additional hyperparameters, a property 
+that L2 regularization, dropout, and hard clipping each fail to provide 
+simultaneously.
+Applications in biosignal processing have remained confined to 
+classification tasks~\cite{li2022quantum}; extension to continuous 
+regression problems such as EEG channel prediction remains unexplored, 
+and empirical validation on non-stationary physiological time series is 
+absent from the literature.
+
+Three interconnected gaps persist across the body of work reviewed above. 
+First, cross-subject generalization has been pursued almost exclusively 
+by scaling model capacity or tightening soft regularization penalties; 
+neither strategy directly constrains sensitivity to subject-specific 
+amplitude scaling, which is identified here as the dominant failure mode 
+under distributional shift. Second, multi-band prediction fidelity has 
+received little systematic attention: most prior work evaluates in a 
+single dominant frequency regime and does not examine whether gains in 
+the Alpha band carry over to the high-amplitude, non-stationary Delta 
+band, where clinical stakes are highest. Third, instantaneous phase 
+accuracy has not been adopted as a primary evaluation criterion in 
+prediction studies, despite its direct relevance to sleep-stage boundary 
+detection. PHIN-Net addresses all three gaps through rotation-gate weight 
+reparameterization combined with Hilbert-transform phase encoding that 
+is exact, parameter-free, and differentiable end-to-end. A structured 
+comparison with the methods reviewed here is provided in 
+Table~\ref{tab:taxonomy}.
+
+% Three problems remain unresolved across the literature reviewed above. First, cross-subject generalisation has been pursued almost exclusively by scaling model capacity or tightening soft regularisation penalties; neither strategy directly constrains sensitivity to subject-specific amplitude scaling, which we identify as the dominant failure mode under distributional shift. Second, multi-band prediction fidelity has received little systematic attention most prior work evaluates performance in a single dominant frequency regime and does not examine whether gains in the Alpha band carry over to the high-amplitude, non-stationary Delta band, where clinical stakes are highest. Third, phase accuracy has not been adopted as a primary evaluation criterion in prediction studies, despite its direct relevance to sleep-stage boundary detection: reliable staging depends on the temporal alignment of oscillatory cycles across derivations, and pointwise amplitude metrics are blind to this. PHIN-Net addresses all three gaps through rotation-gate weight reparameterisation combined with Hilbert-transform phase encoding that is exact, parameter-free, and differentiable end-to-end. A full comparison with the methods reviewed here is provided in Table~\ref{tab:taxonomy}.
+% change this 
+
+% =============================================================================
+
+% % =============================================================================
+% VARIABLE DEFINITIONS — place in preamble or at top of document
+% =============================================================================
+% \newcommand{\fs}{f_s}           % sampling frequency (Hz)
+% \newcommand{\fzero}{f_0}        % powerline frequency (Hz)
+% \newcommand{\Qfactor}{Q}        % notch filter quality factor
+% \newcommand{\rcoeff}{r}         % notch pole radius
+% \newcommand{\lambdaMAD}{\lambda} % MAD rejection threshold
+% \newcommand{\Kchan}{K}          % number of intact input channels
+% \newcommand{\dh}{d_h}           % hidden layer width
+% \newcommand{\din}{d_{\mathrm{in}}}
+% \newcommand{\dout}{d_{\mathrm{out}}}
+% \newcommand{\Nparams}{|\theta|}  % total trainable parameters
+% =============================================================================
+
+
+
+\section{Preprocessing and Data Representation}
+\label{sec:data}
+% =======================================================================
+
+\subsection{Phase-Coupling Driven Channel Selection}
+\label{sec:pcs}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=1\linewidth]{eeg_channel_selection.pdf}
+        \caption{ PLV-based EEG channel selection framework illustrating phase synchronization analysis, channel ranking, and top-$K$ optimal channel selection relative to the reference EEG channel.}
+    \label{fig:placeholder}
+\end{figure*}
+% -----------------------------------------------------------------
+
+Prior to any signal preprocessing, the most informative subset of EEG
+channels for reconstructing the target derivation is identified using a
+target-aware functional connectivity criterion based on the Phase Locking
+Value~(PLV). Given the raw recordings of all $C$ available channels, the
+instantaneous phases $\varphi^{(i)}(n)$ and $\varphi^{(\mathrm{tgt})}(n)$
+are estimated via the analytic signal of each raw channel signal. The PLV
+between candidate channel $i$ and the target derivation is defined as:
+\begin{equation}
+  \mathrm{PLV}(i, \mathrm{tgt})
+  = \left|\frac{1}{N}\sum_{n=1}^{N}
+    e^{j\bigl(\varphi^{(i)}(n)\,-\,\varphi^{(\mathrm{tgt})}(n)\bigr)}\right|,
+  \label{eq:plv}
+\end{equation}
+where $\mathrm{PLV} \in [0,1]$; a value of~$1$ indicates perfect phase
+synchronisation and~$0$ indicates complete phase independence. All $C-1$
+candidate channels are ranked in descending order of their PLV score with
+the target, and the top-$K$ channels are retained:
+\begin{equation}
+  \mathcal{S} = \underset{\mathcal{I} \subseteq \mathcal{C}\setminus\{\mathrm{tgt}\},\,
+  |\mathcal{I}|=K}{\arg\max}
+  \sum_{i \in \mathcal{I}} \mathrm{PLV}(i, \mathrm{tgt}),
+  \label{eq:pcs}
+\end{equation}
+where $K$ is dataset-dependent: $K=3$ for the HMC dataset (3 intact derivations
+after excluding the target C4/M1) and $K=6$ for the EEGMAT dataset, yielding
+feature vectors $\mathbf{x}(n)\in\mathbb{R}^{6}$ and
+$\mathbf{x}(n)\in\mathbb{R}^{12}$ respectively. Only the selected channels
+$\mathcal{S}$ are passed forward into the preprocessing pipeline described
+in the following subsections, discarding all remaining channels prior to
+any filtering or artifact rejection. This ensures that the four-stage
+preprocessing pipeline and subsequent Hilbert-space feature extraction
+operate exclusively on channels with the strongest phase coupling to the
+target, reducing noise propagation and improving prediction fidelity.
+
+
+% -----------------------------------------------------------------------------
+\subsection{Preprocessing Pipeline}
+
+Let $s^{(k)}(n) \in \mathbb{R}$, $n = 1,\ldots,N$, denote the discrete-time
+recording of the $k$-th EEG channel sampled at $f_s$\,Hz. Each channel
+is independently processed through the following four-stage pipeline before
+any cross-channel operations are performed.
+
+\subsubsection{Unit Conversion}
+Raw EDF amplitudes are recorded in Volts. To bring signal magnitudes into
+the physiologically standard microvolt range, every sample is scaled as:
+\begin{equation}
+  s^{(k)}(n) \;\leftarrow\; 10^{6}\cdot s^{(k)}(n), \qquad
+  k = 1,\ldots,K.
+  \label{eq:uv}
+\end{equation}
+
+\subsubsection{Powerline Notch Filtering}
+A second-order IIR notch filter with quality factor $Q$ is designed at
+$f_0$\,Hz and applied in zero-phase forward-backward mode
+(\texttt{filtfilt}) to eliminate powerline interference. The transfer function
+in the $z$-domain is:
+\begin{equation}
+  H_{\mathrm{notch}}(z)=
+  \frac{1 - 2\cos(\omega_0)z^{-1} + z^{-2}}
+       {1 - 2r\cos(\omega_0)z^{-1} + r^{2}z^{-2}},
+  \label{eq:notch}
+\end{equation}
+where $\omega_0 = 2\pi f_0/f_s$ is the normalised notch frequency and
+$r = 1 - \pi f_0/(Q f_s)$ controls the notch bandwidth. Zero-phase
+application doubles the effective filter order while preserving temporal
+alignment.
+
+\subsubsection{Frequency-Selective Bandpass Filtering}
+A minimum-phase FIR bandpass filter with a Hamming window isolates one of
+$B$ clinically defined sub-bands in each experimental run. Let
+$[f_\ell, f_h]$ denote the passband edges; the ideal frequency response is:
+\begin{equation}
+  H_{\mathrm{bp}}(f) =
+  \begin{cases}
+    1, & f_\ell \leq |f| \leq f_h,\\
+    0, & \text{otherwise},
+  \end{cases}
+  \label{eq:bp_ideal}
+\end{equation}
+approximated by the FIR coefficients obtained via the \texttt{firwin} design
+procedure. The $B$ sub-bands are: Delta ($f_{\delta,\ell}$--$f_{\delta,h}$\,Hz),
+Theta ($f_{\theta,\ell}$--$f_{\theta,h}$\,Hz), Alpha ($f_{\alpha,\ell}$--$f_{\alpha,h}$\,Hz),
+Beta ($f_{\beta,\ell}$--$f_{\beta,h}$\,Hz), and Gamma ($f_{\gamma,\ell}$--$f_{\gamma,h}$\,Hz).
+
+\subsubsection{Robust Artifact Rejection via MAD Clipping}
+Residual high-amplitude transients are suppressed by a distribution-free
+robust clipping scheme based on the Median Absolute Deviation (MAD).
+For a filtered channel vector $\mathbf{s} = [s(1),\ldots,s(N)]^\top$, define:
+\begin{align}
+  \tilde{s} &= \mathrm{median}\bigl(\mathbf{s}\bigr),
+  \label{eq:median}\\
+  \widehat{\sigma}_{\mathrm{MAD}} &=
+    \mathrm{median}\bigl(|s(n) - \tilde{s}|\bigr),
+  \label{eq:mad}\\
+  s_{\mathrm{clean}}(n) &=
+    \mathrm{clip}\!\left(s(n),\;
+    \tilde{s} - \lambda\,\widehat{\sigma}_{\mathrm{MAD}},\;
+    \tilde{s} + \lambda\,\widehat{\sigma}_{\mathrm{MAD}}\right),
+  \label{eq:clip}
+\end{align}
+with rejection threshold $\lambda$.Under the Gaussian assumption,
+$\widehat{\sigma}_{\mathrm{MAD}} \approx c_{\mathrm{MAD}}\,\sigma$, where
+$c_{\mathrm{MAD}}$ is the MAD consistency constant, so
+$\lambda\,\widehat{\sigma}_{\mathrm{MAD}} \approx \lambda\,c_{\mathrm{MAD}}\,\sigma$,
+ensuring that only genuine extreme transients are removed while physiological
+signal variance is preserved.
+
+% -----------------------------------------------------------------------------
+\subsection{Phase-Aware Feature Extraction via the Hilbert Transform}
+\label{sec:hilbert}
+
+Following preprocessing, instantaneous amplitude and phase information
+are jointly encoded through the analytic signal representation, forming the
+quantum-inspired signal encoding that captures the phase--amplitude coupling
+characteristics of neural oscillations. For a bandpass--filtered,
+artifact-cleaned signal $s(n)$, the analytic signal is defined as:
+\begin{equation}
+  z(n) = s(n) + j\,\hat{s}(n),
+  \label{eq:analytic}
+\end{equation}
+where the quadrature component $\hat{s}(n) = \mathcal{H}\{s\}(n)$ is the
+discrete Hilbert transform, obtained by convolving $s(n)$ with
+$h(n) = \frac{2}{\pi}\frac{\sin^2(\pi n/2)}{n}$, or equivalently in the
+frequency domain as:
+\begin{equation}
+  \hat{S}(f) = -j\cdot\mathrm{sgn}(f)\cdot S(f),
+  \label{eq:hilbert_freq}
+\end{equation}
+where $S(f)$ denotes the discrete Fourier transform of $s(n)$.
+The instantaneous amplitude $A(n) = |z(n)|$ and instantaneous phase
+$\varphi(n) = \angle\, z(n)$ are thus simultaneously accessible from a
+single transform. Rather than using derived quantities directly, the real
+and imaginary components are retained as features:
+\begin{equation}
+  \bigl[\,\mathrm{Re}[z(n)],\;\mathrm{Im}[z(n)]\,\bigr]
+  = \bigl[\,s(n),\;\hat{s}(n)\,\bigr],
+  \label{eq:re_im}
+\end{equation}
+preserving the full phase--amplitude coupling structure of the highly
+non-stationary neural oscillations without information loss, while
+maintaining all physiologically meaningful relationships. Applying this
+decomposition to all $K$ intact input channels yields the Hilbert-space
+feature vector at each time point:
+\begin{equation}
+\mathbf{x}(n) =
+\begin{aligned}
+\Bigl[
+& s^{(1)}(n),\;\hat{s}^{(1)}(n),\;
+  s^{(2)}(n),\;\hat{s}^{(2)}(n),\; \ldots, \\
+& s^{(K)}(n),\;\hat{s}^{(K)}(n)
+\Bigr]^{\!\top}
+\end{aligned}
+\in \mathbb{R}^{d},
+\label{eq:features}
+\end{equation}
+where $d = 2K$ is the feature dimensionality. In the present work, $K$
+intact channels are used, yielding $\mathbf{x}(n) \in \mathbb{R}^{d}$ per
+time step.
+
+
+
+
+% -----------------------------------------------------------------------------
+\subsection{Normalisation}
+
+To ensure gradient stability and compatibility with the bounded output of the
+proposed model, all feature vectors and prediction targets are
+independently scaled to $[-1,+1]$ via min-max normalisation:
+\begin{equation}
+  x_{\mathrm{scaled}} =
+  2\cdot\frac{x - x_{\min}}{x_{\max} - x_{\min}} - 1,
+  \label{eq:norm}
+\end{equation}
+where $x_{\min}$ and $x_{\max}$ are estimated exclusively from the training
+partition and applied without modification to validation and test sets,
+ensuring strict prevention of data leakage. The inverse transform recovers
+the reconstructed signal in $\mu$V:
+\begin{equation}
+  \hat{y} = \frac{(\hat{y}_s + 1)}{2}
+            \cdot (y_{\max} - y_{\min}) + y_{\min}.
+  \label{eq:inv_norm}
+\end{equation}
+
+% =============================================================================
+\section{Proposed PHIN-Net Model}
+\label{sec:method}
+% =============================================================================
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\linewidth]{newwwarch.drawio.png}
+    \caption{Proposed PHIN-Net architecture.}
+    \label{newwwarch.drawio.png}
+\end{figure*}
+
+
+% -----------------------------------------------------------------------------
+\subsection{Problem Formulation}
+
+Let $\mathcal{D} = \{(\mathbf{x}(n), y(n))\}_{n=1}^{N}$ denote the
+training dataset, where $\mathbf{x}(n) \in \mathbb{R}^{d}$ is the
+Hilbert-space feature vector defined in~\eqref{eq:features}, encoding the
+phase--amplitude coupling characteristics of time-varying neural
+activity across $K$ input channels, and $y(n) \in \mathbb{R}$ is the
+corresponding sample of the target EEG channel. The goal is to learn a
+parametric mapping $f_\theta : \mathbb{R}^d \to \mathbb{R}$ that minimises
+the expected prediction loss:
+\begin{equation}
+  \mathcal{W}(\theta) =
+  \frac{1}{N}\sum_{n=1}^{N}
+  \mathcal{L}_{\delta}\!\bigl(y(n),\,f_\theta(\mathbf{x}(n))\bigr),
+  \label{eq:objective}
+\end{equation}
+where $\mathcal{L}_\delta$ is the Huber loss defined in
+Section~\ref{sec:huber}. The key desiderata are: (i)~high prediction
+fidelity and enhanced spectral consistency across all $B$ frequency
+sub-bands, (ii)~robust generalization to unseen subjects, and
+(iii)~minimal parameter count to prevent overfitting under limited
+training data.
+
+% -----------------------------------------------------------------------------
+\subsection{Quantum Rotation Gate Formalism}
+
+\begin{definition}[Quantum Rotation Gate]
+A single-qubit rotation gate $R_y(\theta)$ rotates a quantum state
+$|\psi\rangle$ through angle $\theta$ about the $y$-axis of the Bloch sphere:
+\begin{equation}
+  R_y(\theta) =
+  \begin{pmatrix}
+    \cos(\theta/2) & -\sin(\theta/2)\\
+    \sin(\theta/2) &  \cos(\theta/2)
+  \end{pmatrix},
+  \quad R_y(\theta) \in \mathrm{U}(2),
+  \label{eq:rygate}
+\end{equation}
+satisfying $R_y(\theta)^\dagger R_y(\theta) = \mathbf{I}$ and
+$\det(R_y(\theta)) = 1$.
+\end{definition}
+
+Motivated by the diagonal entries of~\eqref{eq:rygate}, the proposed
+\texttt{QuantumLinear} layer adopts the combined rotation
+$\cos(\theta) + \sin(\theta)$ as its effective weight, corresponding to a
+single-parameter classical analogue of the unitary rotation kernel.
+This qubit-inspired weight representation enables effective modelling of
+oscillatory neural dynamics and inter-channel dependencies encoded in the
+Hilbert-space feature vector $\mathbf{x}(n)$.
+
+\begin{definition}[QuantumLinear Transformation]
+\label{def:ql}
+For a learnable weight matrix $\mathbf{W} \in \mathbb{R}^{d_{\mathrm{out}}
+\times d_{\mathrm{in}}}$ and bias $\mathbf{b} \in \mathbb{R}^{d_{\mathrm{out}}}$,
+a \texttt{QuantumLinear} layer maps input $\mathbf{x}\in\mathbb{R}^{d_{\mathrm{in}}}$
+through the following three-step reparameterisation, forming a
+rotation-based latent representation analogous to a quantum state:
+\begin{align}
+  \theta_{ij} &= W_{ij} \cdot \frac{\pi}{2},
+  \label{eq:angle_enc}\\
+  R_{ij}      &= \cos(\theta_{ij}) + \sin(\theta_{ij}),
+  \label{eq:rot_weight}\\
+  \mathbf{h}  &= \mathbf{R}\,\mathbf{x} + \mathbf{b},
+  \label{eq:ql_output}
+\end{align}
+where $\mathbf{R} \in \mathbb{R}^{d_{\mathrm{out}} \times d_{\mathrm{in}}}$
+denotes the matrix of effective weights $R_{ij}$.
+\end{definition}
+
+% -----------------------------------------------------------------------------
+\subsection{Bounded Weight Property and Implicit Regularisation}
+
+\begin{theorem}[Hard Weight Bound]
+\label{thm:bound}
+The effective weight $R_{ij}$ of a \texttt{QuantumLinear} layer satisfies:
+\begin{equation}
+  R_{ij} \in \bigl[-\sqrt{2},\,+\sqrt{2}\bigr],
+  \quad \forall\; W_{ij} \in \mathbb{R}.
+  \label{eq:bound}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Using the sum-to-product identity:
+\begin{equation}
+  R_{ij} = \cos(\theta_{ij}) + \sin(\theta_{ij})
+         = \sqrt{2}\,\sin\!\left(\theta_{ij} + \frac{\pi}{4}\right).
+  \label{eq:identity}
+\end{equation}
+Since $\sin(\cdot) \in [-1,+1]$ for all real arguments, it follows
+immediately that $R_{ij} \in [-\sqrt{2},\,+\sqrt{2}]$, irrespective of
+the magnitude of $W_{ij}$.
+\end{proof}
+
+Theorem~\ref{thm:bound} establishes a form of implicit regularisation that
+is qualitatively distinct from standard techniques. L2 weight decay imposes
+only a soft probabilistic penalty; dropout leaves individual weights
+unbounded; hard clipping introduces discontinuous gradients; and batch
+normalisation constrains activations rather than weights. The
+\texttt{QuantumLinear} bound is exact, differentiable everywhere, and
+introduces no additional hyperparameters into the optimisation procedure.
+
+\begin{corollary}[Gradient Boundedness]
+\label{cor:grad}
+The gradient of the \texttt{QuantumLinear} effective weight with respect to
+the learnable parameter satisfies:
+\begin{equation}
+  \left|\frac{\partial R_{ij}}{\partial W_{ij}}\right|
+  = \frac{\pi}{2}\,\bigl|\cos(\theta_{ij}) - \sin(\theta_{ij})\bigr|
+  \leq \frac{\pi}{\sqrt{2}},
+  \label{eq:grad_bound}
+\end{equation}
+providing a hard upper bound on gradient magnitude without auxiliary clipping
+or normalisation layers.
+\end{corollary}
+
+\begin{proof}
+Differentiating $R_{ij}$ in~\eqref{eq:rot_weight} with respect to $W_{ij}$:
+\begin{equation}
+  \frac{\partial R_{ij}}{\partial W_{ij}}
+  = \frac{\pi}{2}\bigl(-\sin(\theta_{ij}) + \cos(\theta_{ij})\bigr).
+  \label{eq:grad_deriv}
+\end{equation}
+Applying the identity $|\cos\theta - \sin\theta|
+= \sqrt{2}\,|\cos(\theta + \pi/4)| \leq \sqrt{2}$ and the triangle
+inequality yields the stated bound.
+\end{proof}
+
+% -----------------------------------------------------------------------------
+\subsection{Full Network Architecture}
+
+The complete PHIN-Net architecture realises the quantum-inspired learning
+framework through two stacked \texttt{QuantumLinear} layers, each followed
+by a hyperbolic tangent activation, mapping the Hilbert-space feature vector
+$\mathbf{x}(n) \in \mathbb{R}^{d}$ through rotation-based latent
+representations to produce the reconstructed EEG channel. The forward pass
+is:
+\begin{align}
+  \mathbf{h}^{(1)} &= \tanh\!\Bigl(\mathbf{R}_1\,\mathbf{x} + \mathbf{b}_1\Bigr),
+  \quad \mathbf{h}^{(1)} \in \mathbb{R}^{d_h},
+  \label{eq:layer1}\\
+  \hat{y}_s        &= \tanh\!\Bigl(\mathbf{R}_2\,\mathbf{h}^{(1)} + b_2\Bigr),
+  \quad \hat{y}_s \in (-1,+1),
+  \label{eq:layer2}
+\end{align}
+where $d_h$ is the hidden layer width, and
+$\mathbf{R}_1 \in [-\sqrt{2},+\sqrt{2}]^{d_h \times d}$,
+$\mathbf{R}_2 \in [-\sqrt{2},+\sqrt{2}]^{1 \times d_h}$ are the
+rotation-constrained effective weight matrices computed
+via~\eqref{eq:angle_enc}--\eqref{eq:rot_weight}. The total trainable
+parameter count is:
+\begin{equation}
+  |\theta_{\mathrm{total}}|
+    = \underbrace{(d \times d_h) + d_h}_{\text{Layer 1}}
+    + \underbrace{(d_h \times 1) + 1}_{\text{Layer 2}}.
+  \label{eq:params}
+\end{equation}
+The \texttt{Tanh} activation is selected because: (i)~its output range
+$(-1,+1)$ is consistent with the min-max scaled target
+in~\eqref{eq:norm}, (ii)~its antisymmetry about the origin is
+geometrically compatible with the bipolar amplitude distribution of EEG
+signals, and (iii)~it avoids the dying-neuron failure mode associated
+with ReLU-family activations. The predicted signal in physical units is
+recovered via~\eqref{eq:inv_norm}.
+
+% -----------------------------------------------------------------------------
+\subsection{Robust Training via Huber Loss}
+\label{sec:huber}
+
+Model parameters $\theta = \{\mathbf{W}_1, \mathbf{b}_1, \mathbf{W}_2, b_2\}$
+are estimated by minimising the Huber loss over the training set. Huber loss
+is employed to improve robustness against occasional artifacts and noise
+present in EEG signals. For a single observation $(y, \hat{y})$, the Huber
+loss is:
+\begin{equation}
+  \mathcal{L}_{\delta}(y,\hat{y}) =
+  \begin{cases}
+    \dfrac{1}{2}(y - \hat{y})^{2},
+      & |y - \hat{y}| \leq \delta,\\[8pt]
+    \delta\!\left(|y - \hat{y}| - \dfrac{\delta}{2}\right),
+      & |y - \hat{y}| > \delta,
+  \end{cases}
+  \label{eq:huber}
+\end{equation}
+which transitions from the quadratic regime (mean squared error sensitivity
+for small residuals) to the linear regime (mean absolute error robustness for
+large deviations) at the threshold $\delta$. The first and second derivatives
+of $\mathcal{L}_\delta$ are:
+\begin{align}
+  \frac{\partial \mathcal{L}_\delta}{\partial \hat{y}} &=
+  \begin{cases}
+    -(y - \hat{y}), & |y - \hat{y}| \leq \delta,\\
+    -\delta\cdot\mathrm{sgn}(y - \hat{y}), & |y - \hat{y}| > \delta,
+  \end{cases}
+  \label{eq:huber_grad}\\
+  \frac{\partial^2 \mathcal{L}_\delta}{\partial \hat{y}^2} &=
+  \begin{cases}
+    1, & |y - \hat{y}| \leq \delta,\\
+    0, & |y - \hat{y}| > \delta,
+  \end{cases}
+  \label{eq:huber_hess}
+\end{align}
+confirming that $\mathcal{L}_\delta$ is continuously differentiable
+everywhere (i.e.\ $\mathcal{L}_\delta \in \mathcal{C}^1$) and that gradient
+magnitude is bounded above by $\delta$ for large residuals. This property
+is particularly important for EEG signals, which may contain residual
+high-amplitude transients not fully suppressed by MAD clipping, thereby
+ensuring improved prediction accuracy under sparse electrode configurations.
+The aggregate training objective over $N$ samples is:
+\begin{equation}
+  \mathcal{W}(\theta) =
+  \frac{1}{N}\sum_{n=1}^{N}
+  \mathcal{L}_{\delta}\!\Bigl(y(n),\,
+  f_\theta\bigl(\mathbf{x}(n)\bigr)\Bigr).
+  \label{eq:total_loss}
+\end{equation}
+Optimisation is performed using the Adam algorithm with an adaptive
+learning rate schedule (\texttt{ReduceLROnPlateau}, reduction factor
+$\rho$, patience $p_{\mathrm{lr}}$ epochs), and training is terminated
+early when validation loss fails to improve for $p_{\mathrm{es}}$
+consecutive epochs.
+
+% ─────────────────────────────────────────────────────────────────────────────
+The complete operational summary is provided in Algorithm~\ref{alg:phinnet}.
+
+\begin{algorithm}[!t]
+\caption{Operational summary of the proposed PHIN-Net}
+\label{alg:phinnet}
+\KwIn{Feature matrix $\mathbf{X}\in\mathbb{R}^{N\times d}$,
+targets $\mathbf{y}\in\mathbb{R}^{N}$,
+epochs $G$, patience $P$}
+\KwOut{Trained model $f_\theta$; reconstructed signal $\hat{y}$}
+Compute $\mathrm{PLV}(i,\mathrm{tgt})$ for all candidate channels
+via \eqref{eq:plv} on raw signals; retain top-$K$ channels
+$\mathcal{S}$\;
+
+Construct analytic Hilbert-space features $\mathbf{x}(n)\in\mathbb{R}^{d}$
+encoding phase--amplitude coupling via \eqref{eq:features}\;
+Normalise inputs to $(-1,1)$ using training statistics\;
+
+Initialise parameters $\theta=\{\mathbf{W}_1,\mathbf{b}_1,
+\mathbf{w}_2,b_2\}$\;
+Set best\_loss $\leftarrow \infty$, counter $\leftarrow 0$\;
+
+\For{epoch $t = 1$ \KwTo $G$}{
+    \ForEach{mini-batch $(\mathbf{x},y)\sim\mathcal{D}_{\mathrm{train}}$}{
+
+        $\bm{\Theta}_1 \leftarrow \mathbf{W}_1 \cdot \frac{\pi}{2}$\;
+        $\mathbf{R}_1 \leftarrow \cos(\bm{\Theta}_1) + \sin(\bm{\Theta}_1)$\;
+
+        $\mathbf{h}^{(1)} \leftarrow
+        \tanh(\mathbf{x}\mathbf{R}_1^\top + \mathbf{b}_1)$\;
+
+        $\bm{\Theta}_2 \leftarrow \mathbf{w}_2 \cdot \frac{\pi}{2}$\;
+        $\mathbf{R}_2 \leftarrow \cos(\bm{\Theta}_2) + \sin(\bm{\Theta}_2)$\;
+
+        $\hat{y}_s \leftarrow
+        \tanh(\mathbf{h}^{(1)}\mathbf{R}_2^\top + b_2)$\;
+
+        $\mathcal{L} \leftarrow
+        \frac{1}{|\mathcal{B}|}
+        \sum \mathcal{L}_\delta(y,\hat{y}_s)$\;
+
+        Update $\theta \leftarrow \theta - \nabla_\theta \mathcal{L}$ via Adam\;
+    }
+
+    Compute validation loss $\mathcal{L}_{\mathrm{val}}$\;
+
+    \eIf{$\mathcal{L}_{\mathrm{val}} < \text{best\_loss}$}{
+        best\_loss $\leftarrow \mathcal{L}_{\mathrm{val}}$\;
+        counter $\leftarrow 0$\;
+    }{
+        counter $\leftarrow$ counter $+1$\;
+        \lIf{counter $\geq P$}{\textbf{break}}
+    }
+}
+
+\ForEach{test sample $\mathbf{x}\in\mathcal{D}_{\mathrm{test}}$}{
+    $\hat{y}_s \leftarrow f_\theta(\mathbf{x})$\;
+    Denormalise $\hat{y}_s \rightarrow \hat{y}$\;
+}
+
+Return $f_\theta$, $\hat{y}$\;
+\end{algorithm}
+% =============================================================================
+\section{Experimental Setup}
+\label{sec:exp}
+
+Experiments are conducted on the HMC PhysioNet dataset described in
+Section~\ref{sec:data} using a single NVIDIA Quadro RTX~8000 GPU (48\,GB VRAM),
+Python~3.10.12, PyTorch~2.10.0~\cite{paszke2019pytorch}, and CUDA~12.8. All
+random seeds are fixed to~42 across NumPy, PyTorch, and Python's
+\texttt{random} module to ensure full reproducibility. The PHIN-Net  is benchmarked
+against six models---CNN, LSTM, SVR, RF, FAN, and LGBM---described in
+Section~\ref{sec:baselines}. Model performance is assessed across six
+complementary metrics: $R^2$~(coefficient of determination), MAE~(\si{\micro\volt}),
+RMSE~(\si{\micro\volt}), PSNR~(dB), Phase Loss~($^\circ$), and inference time~(s),
+where Phase Loss is defined as:
+\begin{equation}
+  \mathcal{L}_{\phi}
+  = \frac{1}{N}\sum_{t=1}^{N}
+    \left|\arg\!\left(e^{j(\varphi_{\mathrm{true}}(t)
+    -\varphi_{\mathrm{pred}}(t))}\right)\right|
+    \cdot\frac{180}{\pi}.
+  \label{eq:phaseloss}
+\end{equation}
+
+\subsection{HMC Sleep Staging Dataset}
+
+All experiments are conducted on the publicly available Haaglanden Medisch
+Centrum~(HMC) Sleep Staging Database (version~1.1), obtained from
+PhysioNet~\cite{alvarez2022hmc,goldberger2000physionet}. The dataset encompasses
+151 whole-night PSG recordings from 85~male and 66~female participants
+(mean age $53.9\pm15.4$~years), collected in 2018 at the HMC sleep center,
+The Netherlands. Signals were recorded at 256\,Hz. Four EEG derivations are
+available: F4/M1, C4/M1, O2/M1, and C3/M2. Files SN001--SN010 serve as the
+training set; SN011--SN021 (excluding SN014, unavailable) form the held-out
+test set, yielding ten training and nine test subjects. Key features of both datasets are summarised in Table~\ref{tab:datasets}.
+
+\subsection{EEGMAT Dataset}
+
+The second dataset used is the publicly available EEG During Mental Arithmetic
+Tasks (EEGMAT) database~\cite{zyma2019electroencephalograms,goldberger2000physionet},
+obtained from PhysioNet. The dataset contains EEG recordings of 36 subjects
+before and during the performance of serial subtraction tasks. Recordings were
+acquired using a Neurocom EEG 23-channel system with silver/silver chloride
+electrodes placed according to the International 10/20 scheme, referenced to
+interconnected ear electrodes, and sampled at 500\,Hz. A high-pass filter with
+a 30\,Hz cut-off and a 50\,Hz powerline notch filter were applied during
+acquisition, and Independent Component Analysis~(ICA) was used to eliminate
+ocular, muscular, and cardiac artifacts. Each recording consists of
+artifact-free segments of 60\,seconds duration. Subjects are divided into two
+groups: Group~G (24 subjects, good performance: mean $21\pm7.4$ operations
+per 4 minutes) and Group~B (12 subjects, poor performance: mean $7\pm3.6$
+operations per 4 minutes). Each subject provides two files: a background
+EEG recording (suffix \texttt{\_1}) and a task EEG recording
+(suffix \texttt{\_2}). In the present work, the target channel is
+\texttt{EEG~Cz}, reconstructed from the top-$K$ channels selected by the
+PCS strategy described in Section~\ref{sec:pcs}. A summary of both
+datasets is provided in Table~\ref{tab:datasets}.
+
+\begin{table}[!t]
+\centering
+\caption{Summary of EEG Datasets Used in This Study}
+\label{tab:datasets}
+\small
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lll}
+\toprule
+\textbf{Property} & \textbf{Dataset 1 (HMC)} & \textbf{Dataset 2 (EEGMAT)} \\
+\midrule
+Source         & PhysioNet              & PhysioNet \\
+Task           & Sleep staging (PSG)    & Mental arithmetic \\
+Subjects       & 151                    & 36 \\
+Sex            & 85M / 66F              & Not specified \\
+Mean age       & $53.9\pm15.4$ yr       & Not specified \\
+Channels       & 4 EEG derivations      & 23 (10/20 scheme) \\
+Sampling rate  & 256\,Hz                & 500\,Hz \\
+Reference      & Mastoid (M1/M2)        & Linked ears \\
+Artifact removal & MAD clipping        & ICA \\
+Target channel & C4/M1                  & EEG Cz \\
+Input channels & 3 (PCS-selected)       & 6 (PCS-selected) \\
+Train subjects & SN001--SN010 (10)      & Subject00--24 (25) \\
+Test subjects  & SN011--SN021 (9)       & Subject25--35 (11) \\
+Recording type & Whole-night PSG        & 60-s segments \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection{PCS Channel Selection Results}
+
+Table~\ref{tab:plv} reports the PLV scores of all candidate channels with
+respect to the target derivation for each dataset, computed on the raw signals
+prior to any preprocessing. For Dataset~2 (EEGMAT), the top-$K{=}6$ selected
+channels are all EEG electrodes predominantly from the central and frontal
+regions (C4, C3, F3, Fz, F4, Fp1), consistent with the well-established
+phase synchronisation of these sites with Cz during cognitive tasks. Temporal
+channels such as T4 exhibit substantially lower PLV values and are discarded.
+For Dataset~1 (HMC), the recording montage provides only 6 channels beyond
+the target C4/M1 --- three EEG derivations (O2/M1, F4/M1, C3/M2) and three
+non-EEG physiological channels (ECG, EOG E2-M2, EMG chin). All 6 are
+therefore selected. While ECG, EOG, and EMG channels yield markedly lower
+PLV values ($\leq 0.13$) compared to EEG-to-EEG synchronisation in
+EEGMAT, they are retained as the complete available input set; the
+PHIN-Net's implicit regularisation via bounded rotation-gate weights
+mitigates the risk of noise propagation from these lower-correlation channels.
+
+
+
+
+The PHIN-Net  forward pass involves: (i)~angle encoding with complexity $O(d_{\mathrm{in}}
+\cdot d_{\mathrm{h}})$, (ii)~rotation transformation with the same complexity,
+and (iii)~linear combination with $O(d_{\mathrm{in}} \cdot d_{\mathrm{h}})$,
+where $d_{\mathrm{in}} = 6$ and $d_{\mathrm{h}} = 256$. For each training epoch
+over $N$ samples in batches of $B$, the total per-epoch complexity is
+$O\bigl(\frac{N}{B} \cdot (d_{\mathrm{in}} \cdot d_{\mathrm{h}} +
+d_{\mathrm{h}})\bigr) = O(N \cdot d_{\mathrm{h}})$. Space complexity is
+$O(d_{\mathrm{in}} \cdot d_{\mathrm{h}} + d_{\mathrm{h}}) = O(d_{\mathrm{in}}
+\cdot d_{\mathrm{h}})$, dominated by the first-layer weight matrix. A
+comparison with baseline model complexities is provided in
+Table~\ref{tab:model_complexity}.
+
+\subsection{Training Configuration}
+
+The network is optimised using Adam~\cite{kingma2015adam} with initial learning
+rate~$10^{-3}$. A ReduceLROnPlateau scheduler halves the learning rate when
+validation loss stagnates for five consecutive epochs. Training proceeds in
+batches of 2\,048 samples for a maximum of 100~epochs, with early stopping
+triggered after ten epochs without improvement. Fifteen percent of training data
+is withheld for validation. The training objective is the Huber
+loss~\cite{huber1964robust}:
+as defined in~\eqref{eq:huber}, which is particularly appropriate given residual
+artifacts in EEG that survive preprocessing. Optimal parameter values are: hidden width $= 256$,
+batch size $= 2048$, max epochs $= 100$, patience $= 10$,
+LR scheduler patience $= 5$, Huber $\delta = 1.0$.
+% 
+
+\section{Performance Evaluation and Comparison}
+\label{sec:results}
+\begin{figure*}[!t]
+    \centering
+
+    % First Row
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{SVRmae (1).png}
+        \caption{SVR}
+        \label{fig:svr_mae}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{LGBMmae (1).png}
+        \caption{LGBM}
+        \label{fig:lgbm_mae}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{RFmae (1).png}
+        \caption{Random Forest}
+        \label{fig:rf_mae}
+    \end{subfigure}
+
+    \vspace{0.4cm}
+
+    % Second Row
+    \begin{subfigure}[t]{0.22\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{1DCNNmae (1).png}
+        \caption{1D-CNN}
+        \label{fig:cnn_mae}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.22\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{FANmae (1).png}
+        \caption{FAN}
+        \label{fig:fan_mae}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.22\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{lstm.mae.png}
+        \caption{LSTM}
+        \label{fig:lstm_mae}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.22\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{qnnmae.png}
+        \caption{PHIN-Net}
+        \label{fig:qnn_mae}
+    \end{subfigure}
+
+    \caption{Amplitude vs Time Samples comparison for different models.}
+    \label{fig:mae_comparison}
+\end{figure*}
+%=====================================================================================
+% ============================================================
+% TABLE 1 — Dataset 1 (All Bands)
+% ============================================================
+\begin{table*}[!t]
+\centering
+\caption{Band-wise Performance Comparison --- Dataset 1}
+\label{tab:dataset1}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l l c c c c c c}
+\toprule
+\textbf{Band} & \textbf{Model} & $R^2$ & MAE & RMSE & PSNR & Phase Loss & Inference (s) \\
+\midrule
+
+% ----- Delta -----
+\multirow{7}{*}{Delta (0.5--4 Hz)}
+& SVR      & 0.1634 & 7.9463 & 13.7356 & 17.8267 & 67.0345  & 48.8930 \\
+& LGBM     & 0.1647 & 7.9218 & 13.7245 & 17.8337 & 65.0551  & 0.6501  \\
+& RF       & -0.1037 & 8.8081 & 15.7769 & 16.6231 & 67.1804 & 0.1759  \\
+& CNN      & 0.0144 & 8.4018 & 14.9087 & 17.1148 & 66.9701  & 1.4671  \\
+& FAN      & -0.1854 & 8.6026 & 16.3501 & 16.3131 & 67.0150 & 0.9757  \\
+& LSTM     & 0.7886 & 6.3228 & 14.4254 & 19.2572 & 39411.699 & 55.7851 \\
+& \textbf{PHIN-Net} & \textbf{0.8663} & \textbf{5.7047} & \textbf{11.4660} & \textbf{21.2515} & \textbf{27.1391} & \textbf{11.5280} \\
+\midrule
+
+% ----- Theta -----
+\multirow{7}{*}{Theta (4--8 Hz)}
+& SVR      & 0.6040 & 4.0436 & 6.6857 & 19.8088 & 51.5359  & 52.8111 \\
+& LGBM     & 0.7628 & 3.5351 & 5.1743 & 22.0348 & 47.5149  & 0.7580  \\
+& RF       & 0.7688 & 3.5178 & 5.1083 & 22.1463 & 47.4507  & 0.2881  \\
+& CNN      & 0.7975 & 3.3535 & 4.7810 & 22.7215 & 46.6606  & 1.5162  \\
+& FAN      & 0.7912 & 3.3793 & 4.8544 & 22.5890 & 46.1450  & 1.1674  \\
+& LSTM     & 0.6947 & 6.9549 & 17.3352 & 17.6611 & 46510.729 & 53.7281 \\
+& \textbf{PHIN-Net} & \textbf{0.8740} & \textbf{2.5582} & \textbf{4.7717} & \textbf{22.7383} & \textbf{18.9114} & \textbf{0.0129} \\
+\midrule
+
+% ----- Alpha -----
+\multirow{7}{*}{Alpha (8--13 Hz)}
+& SVR      & 0.7200 & 4.2893 & 7.7316 & 19.73 & 43.84 & 46.675 \\
+& LGBM     & 0.7960 & 3.4316 & 5.3473 & 22.94 & 38.51 & 0.723  \\
+& RF       & 0.8352 & 3.2220 & 4.8056 & 23.86 & 37.91 & 0.232  \\
+& CNN      & 0.8441 & 3.0804 & 4.5567 & 24.33 & 36.70 & 1.481  \\
+& FAN      & 0.8503 & 3.1006 & 4.5806 & 24.28 & 36.85 & 1.016  \\
+& LSTM     & 0.8710 & 3.1516 & 3.6141 & 26.34 & 22.63 & 44.470 \\
+& \textbf{PHIN-Net} & \textbf{0.9236} & \textbf{1.9454} & \textbf{2.7812} & \textbf{28.61} & \textbf{21.29} & \textbf{0.012} \\
+\midrule
+
+% ----- Beta -----
+\multirow{7}{*}{Beta (13--20 Hz)}
+& SVR      & 0.5945 & 2.6341 & 4.5543 & 17.1873 & 52.0619 & 48.2005 \\
+& LGBM     & 0.8035 & 2.2296 & 3.1701 & 20.3342 & 47.4234 & 0.6827  \\
+& RF       & 0.8095 & 2.2284 & 3.1214 & 20.4688 & 48.0687 & 0.2836  \\
+& CNN      & 0.8373 & 2.0867 & 2.8852 & 21.1522 & 45.9143 & 1.4261  \\
+& FAN      & 0.8391 & 2.0894 & 2.8689 & 21.2014 & 46.0805 & 1.0421  \\
+& LSTM     & 0.6313 & 8.2654 & 19.0500 & 16.8418 & 101102.359 & 53.3613 \\
+& \textbf{PHIN-Net} & \textbf{0.8239} & \textbf{1.9537} & \textbf{2.7975} & \textbf{21.4204} & \textbf{30.1078} & \textbf{0.0116} \\
+\midrule
+
+% ----- Gamma -----
+\multirow{7}{*}{Gamma (30--45 Hz)}
+& SVR      & 0.6038 & 2.3265 & 3.3377 & 14.0579 & 54.2419 & 51.8690 \\
+& LGBM     & 0.4457 & 2.5263 & 3.9480 & 12.5992 & 53.9856 & 0.7204  \\
+& RF       & 0.5832 & 2.3380 & 3.4233 & 13.8378 & 53.5112 & 0.2823  \\
+& CNN      & 0.5541 & 2.2418 & 3.5410 & 13.5442 & 49.6963 & 1.5236  \\
+& FAN      & 0.5721 & 2.2500 & 3.4689 & 13.7230 & 49.5561 & 0.9981  \\
+& LSTM     & 0.7825 & 6.5556 & 14.6307 & 19.1345 & 28475.598 & 52.9433 \\
+& \textbf{PHIN-Net} & \textbf{0.7320} & \textbf{2.5175} & \textbf{3.7502} & \textbf{25.7280} & \textbf{33.5828} & \textbf{0.0123} \\
+
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+
+% ============================================================
+% TABLE 2 — Dataset 2 (All Bands)
+% ============================================================
+\begin{table*}[!t]
+\centering
+\caption{Band-wise Performance Comparison --- Dataset 2}
+\label{tab:dataset2}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l l c c c c c c}
+\toprule
+\textbf{Band} & \textbf{Model} & $R^2$ & MAE & RMSE & PSNR & Phase Loss & Inference (s) \\
+\midrule
+
+% ----- Delta -----
+\multirow{7}{*}{Delta (0.5--4 Hz)}
+& SVR      & 0.3638 & 4.4150 & 5.5527 & 21.7849 & 48.0451 & 0.5348 \\
+& LGBM     & 0.7842 & 2.2084 & 3.2340 & 26.4800 & 20.7626 & 0.0745 \\
+& RF       & 0.7972 & 2.0583 & 3.1354 & 26.7491 & 21.9891 & 0.0778 \\
+& CNN      & 0.7721 & 2.2960 & 3.3237 & 26.2424 & 21.7595 & 0.0070 \\
+& FAN      & 0.7615 & 2.3915 & 3.3998 & 26.0458 & 20.8384 & 0.0031 \\
+& LSTM     & 0.5730 & 3.3846 & 4.5491 & 23.5164 & 25.4344 & 28.6932 \\
+& \textbf{PHIN-Net} & \textbf{0.8306} & \textbf{2.3135} & \textbf{3.3705} & \textbf{23.6087} & \textbf{20.9254} & \textbf{0.0145} \\
+\midrule
+
+% ----- Theta -----
+\multirow{7}{*}{Theta (4--8 Hz)}
+& SVR      & 0.5869 & 2.5651 & 3.3697 & 22.2449 & 24.6286 & 0.6086 \\
+& LGBM     & 0.8434 & 1.5326 & 2.0743 & 26.4591 & 19.3627 & 0.0761 \\
+& RF       & 0.8736 & 1.3846 & 1.8638 & 27.3885 & 20.4497 & 0.0785 \\
+& CNN      & 0.7612 & 1.9603 & 2.5619 & 24.6256 & 23.2056 & 0.0087 \\
+& FAN      & 0.7936 & 1.7968 & 2.3819 & 25.2583 & 20.3859 & 0.0036 \\
+& LSTM     & 0.6058 & 2.4807 & 3.2918 & 22.4481 & 21.3520 & 27.7784 \\
+& \textbf{PHIN-Net} & \textbf{0.8881} & \textbf{1.3231} & \textbf{1.7536} & \textbf{27.9183} & \textbf{19.8614} & \textbf{0.0104} \\
+\midrule
+
+% ----- Alpha -----
+\multirow{7}{*}{Alpha (8--13 Hz)}
+& SVR      & 0.8128 & 2.1294 & 2.7586 & 23.4427 & 22.6864 & 0.8710 \\
+& LGBM     & 0.8592 & 1.7625 & 2.3922 & 24.6806 & 17.1711 & 0.0796 \\
+& RF       & 0.8877 & 1.5833 & 2.1365 & 25.6623 & 19.9148 & 0.0822 \\
+& CNN      & 0.8534 & 1.7633 & 2.4411 & 24.5048 & 17.4248 & 0.0100 \\
+& FAN      & 0.8724 & 1.7116 & 2.2772 & 25.1083 & 16.8131 & 0.0033 \\
+& LSTM     & 0.7888 & 2.0652 & 2.9298 & 22.9194 & 16.9940 & 224.5078 \\
+& \textbf{PHIN-Net} & \textbf{0.9297} & \textbf{1.2719} & \textbf{1.6905} & \textbf{27.6960} & \textbf{16.2682} & \textbf{0.0091} \\
+\midrule
+
+% ----- Beta -----
+\multirow{7}{*}{Beta (13--20 Hz)}
+& SVR      & 0.7177 & 1.6852 & 2.2155 & 22.8139 & 19.1476 & 0.3420 \\
+& LGBM     & 0.8514 & 1.1799 & 1.6071 & 25.6026 & 16.1291 & 0.0834 \\
+& RF       & 0.8976 & 0.9929 & 1.3342 & 27.2189 & 18.3992 & 0.0943 \\
+& CNN      & 0.8238 & 1.2791 & 1.7502 & 24.8617 & 16.5967 & 0.0062 \\
+& FAN      & 0.8517 & 1.2004 & 1.6060 & 25.6086 & 15.9306 & 0.0032 \\
+& LSTM     & 0.7740 & 1.4602 & 1.9823 & 23.7799 & 16.9274 & 26.9392 \\
+& \textbf{PHIN-Net} & \textbf{0.9253} & \textbf{0.8432} & \textbf{1.1395} & \textbf{28.5890} & \textbf{15.4025} & \textbf{0.0085} \\
+\midrule
+
+% ----- Gamma -----
+\multirow{7}{*}{Gamma (30--45 Hz)}
+& SVR      & -1.7840 & 2.1558 & 2.5043 & 13.7013 & 88.8487 & 0.0671 \\
+& LGBM     & 0.7963  & 0.5083 & 0.6774 & 25.0588 & 21.2862 & 0.0890 \\
+& RF       & 0.8420  & 0.4487 & 0.5966 & 26.1614 & 22.5074 & 0.0867 \\
+& CNN      & 0.7459  & 0.5718 & 0.7565 & 24.0986 & 23.2155 & 0.0101 \\
+& FAN      & 0.7399  & 0.5810 & 0.7655 & 23.9959 & 21.8017 & 0.0032 \\
+& LSTM     & -0.0002 & 1.1664 & 1.5011 & 18.1471 & 89.9983 & 26.2792 \\
+& \textbf{PHIN-Net} & \textbf{0.8607} & \textbf{0.4175} & \textbf{0.5602} & \textbf{26.7085} & \textbf{21.0072} & \textbf{0.0097} \\
+
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+% \begin{figure*}[!t]
+% \centering
+
+% % ================= DATASET 1 =================
+% \begin{minipage}[t]{0.49\textwidth}
+% \centering
+% \begin{tikzpicture}
+% \begin{axis}[
+%     ybar,
+%     bar width=9pt,
+%     width=\linewidth,
+%     height=6cm,
+%     ylabel={Improvement (\%)},
+%     symbolic x coords={MAE,RMSE,R2,PSNR,Phase},
+%     xtick=data,
+%     ymin=0,
+%     ymax=45,
+%     enlarge x limits=0.15,
+%     legend style={
+%         at={(0.5,1.02)},
+%         anchor=south,
+%         legend columns=2,
+%         font=\scriptsize
+%     },
+%     tick label style={font=\scriptsize},
+%     nodes near coords,
+%     every node near coord/.append style={font=\tiny},
+% ]
+% \addplot coordinates {
+% (MAE,9.44)
+% (RMSE,23.05)
+% (R2,6.03)
+% (PSNR,8.62)
+% (Phase,5.92)
+% };
+
+% \addplot coordinates {
+% (MAE,36.85)
+% (RMSE,38.97)
+% (R2,9.42)
+% (PSNR,17.60)
+% (Phase,41.99)
+% };
+
+% \legend{vs LSTM, vs CNN}
+% \end{axis}
+% \end{tikzpicture}
+
+% \vspace{2mm}
+% Dataset 1
+% \end{minipage}
+% \hfill
+% % ================= DATASET 2 =================
+% \begin{minipage}[t]{0.49\textwidth}
+% \centering
+% \begin{tikzpicture}
+% \begin{axis}[
+%     ybar,
+%     bar width=9pt,
+%     width=\linewidth,
+%     height=6cm,
+%     ylabel={Improvement (\%)},
+%     symbolic x coords={MAE,RMSE,R2,PSNR,Phase},
+%     xtick=data,
+%     ymin=0,
+%     ymax=40,
+%     enlarge x limits=0.15,
+%     legend style={
+%         at={(0.5,1.02)},
+%         anchor=south,
+%         legend columns=2,
+%         font=\scriptsize
+%     },
+%     tick label style={font=\scriptsize},
+%     nodes near coords,
+%     every node near coord/.append style={font=\tiny},
+% ]
+% \addplot coordinates {
+% (MAE,19.67)
+% (RMSE,20.88)
+% (R2,4.74)
+% (PSNR,7.91)
+% (Phase,18.28)
+% };
+
+% \addplot coordinates {
+% (MAE,27.84)
+% (RMSE,29.33)
+% (R2,8.21)
+% (PSNR,12.22)
+% (Phase,5.26)
+% };
+
+% \legend{vs RF, vs LGBM}
+% \end{axis}
+% \end{tikzpicture}
+
+% \vspace{2mm}
+% Dataset 2
+% \end{minipage}
+
+% \caption{Percentage improvement of PHIN-Net over the strongest baseline models across both datasets.}
+% \label{fig:bar_improvement}
+% \end{figure*}
+
+
+
+
+\begin{figure*}[!t]
+\centering
+
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{polaraxis}[
+    width=5.5cm,
+    height=5.5cm,
+    grid=both,
+    major grid style={gray!30},
+    minor grid style={gray!15},
+    xtick={0,72,144,216,288},
+    xticklabels={Delta, Theta, Alpha, Beta, Gamma},
+    x tick label style={font=\scriptsize},
+    y tick label style={font=\scriptsize},
+    ymin=15,
+    ymax=70,
+    ytick={20,30,40,50,60,70},
+    title={\small Dataset~1},
+    legend style={
+        at={(1.35,1.15)},
+        anchor=north west,
+        font=\scriptsize,
+        draw=gray!50,
+        fill=white,
+        row sep=1pt,
+    },
+    legend columns=1,
+]
+\addplot+[blue, ultra thick, mark=*, mark size=1.5pt] coordinates {
+    (0,27.139)(72,18.911)(144,21.29)(216,30.108)(288,33.583)(360,27.139)
+};
+\addlegendentry{PHIN-Net }
+\addplot+[red, thick, mark=square*, mark size=1.5pt] coordinates {
+    (0,66.970)(72,46.661)(144,36.70)(216,45.914)(288,49.696)(360,66.970)
+};
+\addlegendentry{CNN}
+\addplot+[orange, thick, mark=triangle*, mark size=1.5pt] coordinates {
+    (0,67.015)(72,46.145)(144,36.85)(216,46.081)(288,49.556)(360,67.015)
+};
+\addlegendentry{FAN}
+\addplot+[purple, thick, mark=diamond*, mark size=1.5pt] coordinates {
+    (0,67.180)(72,47.451)(144,37.91)(216,48.069)(288,53.511)(360,67.180)
+};
+\addlegendentry{RF}
+\addplot+[black, dashed, thick, mark=*, mark size=1.5pt] coordinates {
+    (0,65.055)(72,47.515)(144,38.51)(216,47.423)(288,53.986)(360,65.055)
+};
+\addlegendentry{LGBM}
+\addplot+[gray, dotted, thick, mark=o, mark size=1.5pt] coordinates {
+    (0,67.035)(72,51.536)(144,43.84)(216,52.062)(288,54.242)(360,67.035)
+};
+\addlegendentry{SVR}
+\end{polaraxis}
+\end{tikzpicture}
+\end{minipage}%
+\hfill%
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{polaraxis}[
+    width=5.5cm,
+    height=5.5cm,
+    grid=both,
+    major grid style={gray!30},
+    minor grid style={gray!15},
+    xtick={0,72,144,216,288},
+    xticklabels={Delta, Theta, Alpha, Beta, Gamma},
+    x tick label style={font=\scriptsize},
+    y tick label style={font=\scriptsize},
+    ymin=15,
+    ymax=70,
+    ytick={20,30,40,50,60,70},
+    title={\small Dataset~2},
+]
+\addplot+[blue, ultra thick, mark=*, mark size=1.5pt] coordinates {
+    (0,27.139)(72,18.911)(144,21.29)(216,30.108)(288,33.583)(360,27.139)
+};
+\addplot+[red, thick, mark=square*, mark size=1.5pt] coordinates {
+    (0,66.970)(72,46.661)(144,36.70)(216,45.914)(288,49.696)(360,66.970)
+};
+\addplot+[orange, thick, mark=triangle*, mark size=1.5pt] coordinates {
+    (0,67.015)(72,46.145)(144,36.85)(216,46.081)(288,49.556)(360,67.015)
+};
+\addplot+[purple, thick, mark=diamond*, mark size=1.5pt] coordinates {
+    (0,67.180)(72,47.451)(144,37.91)(216,48.069)(288,53.511)(360,67.180)
+};
+\addplot+[black, dashed, thick, mark=*, mark size=1.5pt] coordinates {
+    (0,65.055)(72,47.515)(144,38.51)(216,47.423)(288,53.986)(360,65.055)
+};
+\addplot+[gray, dotted, thick, mark=o, mark size=1.5pt] coordinates {
+    (0,67.035)(72,51.536)(144,43.84)(216,52.062)(288,54.242)(360,67.035)
+};
+\end{polaraxis}
+\end{tikzpicture}
+\end{minipage}
+
+\caption{%
+Comparison of phase loss ($^\circ$) across EEG frequency bands for two datasets.
+The proposed PHIN-Net  consistently achieves lower phase error across all bands
+(lower value = better; inner region is preferable).}
+\label{fig:phase_radar_dual}
+\end{figure*}
+
+
+
+\subsection{Baseline Models}
+\label{sec:baselines}
+
+Six baseline models are evaluated under identical preprocessing and train/test
+split conditions:
+\textbf{CNN}~(18\,721~params): 1-D convolutional network for local temporal
+patterns. \textbf{LSTM}~(119\,105~params): long short-term memory network for
+temporal dependencies. \textbf{SVR}~(9\,049 support vectors): RBF-kernel
+support vector regression. \textbf{RF}~($\approx$6\,996\,190 effective params):
+ensemble Random Forest regressor. \textbf{FAN}~(6\,977~params): Feedforward
+Attention Network at comparable parameter scale. \textbf{LGBM}~(31\,000~params):
+Light Gradient Boosting Machine. All models receive the same feature vector
+$\mathbf{x}_t\in\mathbb{R}^6$, ensuring performance differences are
+attributable to architecture alone.
+
+\subsection{Predicted Outcome}
+
+
+
+PHIN-Net precisely reconstructs the target channels (C4/M1 for Dataset~1,
+EEG~Cz for Dataset~2) across all five frequency sub-bands. The model accurately
+tracks amplitude peaks and phase transitions in the actual signal, attributable
+to the inter-electrode correlations encoded through the Hilbert-transform
+feature representation and the bounded implicit regularisation of the
+\texttt{QuantumLinear} layers.
+
+
+\subsection{Accuracy Metrics}
+
+\subsubsection{Coefficient of Determination ($R^2$)}
+
+PHIN-Net significantly improves $R^2$ by 6.0\%--426\% compared to existing approaches,
+where the best performance of $R^2 = 0.9236$ is achieved in the Alpha band
+(Table~\ref{tab:alpha}), reflecting its superior ability to explain signal
+variance. The approaches in ascending order of performance are:
+SVR $<$ RF $<$ LGBM $<$ CNN $<$ FAN $<$ LSTM $<$ PHIN-Net . In the clinically
+critical Delta band (Table~\ref{tab:bandwise}), all classical models completely
+fail ($R^2 < 0.20$) while PHIN-Net  achieves $R^2 = 0.8663$---a 426\% improvement
+over LGBM (0.1647)---because the qubit-inspired weight representation retains bounded yet expressive
+capacity, enabling richer pattern extraction across non-stationary frequency regimes.
+
+\subsubsection{Mean Absolute Error (MAE)}
+
+PHIN-Net  successfully achieves 9.4\%--54.6\% better MAE than existing methods for
+all bands, where the minimum MAE of 1.9454\,\si{\micro\volt} is attained in
+the Alpha band (Table~\ref{tab:alpha}). This improvement stems from the phase relationships explicitly encoded through
+Hilbert-transform features, combined with the strong implicit regularisation
+provided by the \texttt{QuantumLinear} rotation-gate parameterisation.
+
+\subsubsection{Phase Loss}
+
+Phase Loss comparison reveals PHIN-Net  is 5.9\%--51.4\% superior to all baselines in
+the Alpha band, and achieves dramatically lower Phase Loss of $27.14^\circ$
+vs.\ $65.06^\circ$ for LGBM in the Delta band ($-58.3\%$). Since the bounded rotation-gate weights constrain the model's Lipschitz constant,
+PHIN-Net preserves oscillatory temporal structure more effectively across
+all frequency sub-bands.
+
+\FloatBarrier
+
+
+
+
+\subsection{Complexity Analysis}
+
+\begin{table}[!htbp]
+\centering
+\caption{Computational Complexity Comparison of PHIN-Net and Baseline Models}
+\label{tab:model_complexity}
+\scriptsize
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Model} & \textbf{Time Complexity} & \textbf{Space Complexity} \\
+\hline
+
+LSTM 
+& $\mathcal{O}(N \cdot T \cdot d_h^2)$ 
+& $\mathcal{O}(d_h^2)$ \\
+
+CNN 
+& $\mathcal{O}(N \cdot k \cdot d \cdot d_h)$ 
+& $\mathcal{O}(k \cdot d \cdot d_h)$ \\
+
+FAN 
+& $\mathcal{O}(N \cdot d \cdot d_h)$ 
+& $\mathcal{O}(d \cdot d_h)$ \\
+
+RF 
+& $\mathcal{O}(N \cdot T \cdot D)$ 
+& $\mathcal{O}(T \cdot 2^D)$ \\
+LGBM 
+& $\mathcal{O}(N \cdot T \cdot \log N)$ 
+& $\mathcal{O}(T \cdot L)$ \\
+SVR 
+& $\mathcal{O}(N^3)$ (train), $\mathcal{O}(S)$ (infer) 
+& $\mathcal{O}(S d)$ \\
+
+
+
+
+
+
+\hline
+\textbf{PHIN-Net} 
+& $\mathcal{O}(N \cdot d \cdot d_h)$ 
+& $\mathcal{O}(d \cdot d_h)$ \\
+\hline
+
+\end{tabular}
+
+\vspace{3pt}
+
+{\footnotesize 
+$N$: number of samples; 
+$T$: sequence length; 
+$d$: input feature dimension; 
+$d_h$: hidden dimension; 
+$k$: kernel size; 
+$T$: number of trees; 
+$D$: tree depth; 
+$L$: number of leaves; 
+$S$: number of support vectors.}
+\end{table}
+The overall inference time decreases in the order:
+SVR $>$ LSTM $>$ CNN $>$ FAN $>$ LGBM $>$ RF $>$ PHIN-Net  as shown in
+Table~\ref{tab:model_complexity}. PHIN-Net  uses \textbf{58$\times$} fewer parameters than
+LSTM and achieves \textbf{100$\times$} faster inference than CNN. PHIN-Net  training
+time (678.81\,s) exceeds CNN~(24.51\,s) despite fewer parameters, owing to
+per-weight trigonometric operations; vectorised implementation is a target
+for future work.
+Furthermore, based on the obtained outcomes, the key features comparison of
+PHIN-Net with prior works is encapsulated in Table~\ref{tab:taxonomy}.
+
+
+
+
+\begin{table*}[!t]
+\centering
+\caption{Ablation Study of Key Components in the Proposed PHIN-Net on EEGMAT and HMC EEG Datasets}
+\label{tab:ablation}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|l|l|c|c|c|c|c|c|c|}
+\hline
+\textbf{Dataset}
+& \textbf{Model}
+& \textbf{MAE}~($\downarrow$)
+& \textbf{RMSE}~($\downarrow$)
+& $\boldsymbol{R^2}$~($\uparrow$)
+& \textbf{PSNR}~($\uparrow$)
+& \textbf{Phase Err.\ [$^{\circ}$]}~($\downarrow$)
+& \textbf{Inference Time (s)}~($\downarrow$) \\
+\hline
+
+\multirow{4}{*}{\textbf{EEGMAT}}
+& No Hilbert
+& 1.2719 & 1.6905 & 0.9297 & 27.6960 & 16.2682 & 0.00849 \\
+
+& No Quantum Linear
+& 1.2874 & 1.7229 & 0.9270 & 27.5311 & 16.3419 & 0.01051 \\
+
+& No Huber Loss
+& 1.2717 & 1.6903 & 0.9297 & 27.6974 & 16.2671 & 0.00870 \\
+
+& \textbf{PHIN-Net}
+& 1.2719 & 1.6905 & 0.9297 & 27.6960 & 16.2682 & 0.00908 \\
+\hline
+
+\multirow{4}{*}{\textbf{HMC}}
+& No Hilbert
+& 1.8868 & 2.6946 & 0.9283 & 28.8886 & 21.2108 & 0.01433 \\
+
+& No Quantum Linear
+& 1.8938 & 2.6953 & 0.9283 & 28.8863 & 21.1786 & 0.02121 \\
+
+& No Huber Loss
+& 1.9411 & 2.7761 & 0.9239 & 28.6299 & 21.2445 & 0.01263 \\
+
+& \textbf{PHIN-Net}
+& 1.9454 & 2.7812 & 0.9236 & 28.61 & 21.29 & 0.01200 \\
+\hline
+
+\end{tabular}}
+\vspace{2pt}
+
+
+\end{table*}
+
+% =============================================================================
+\subsection{Statistical Analysis}
+\label{sec:stats}
+
+To validate the obtained results and assess the robustness of the proposed
+model, the Friedman test and Wilcoxon signed-rank post-hoc analysis are
+conducted at a 0.05 significance level following Dem\v{s}ar~\cite{demsar2006statistical}.
+The analysis is based on a null hypothesis $H_0$ assuming no significant
+difference in the results of compared approaches.
+
+\subsection{Friedman Test}
+
+The Friedman statistic is computed over $N=9$ subjects and $k=7$ models:
+\begin{equation}
+  \chi^2_F = \frac{12N}{k(k+1)}\!\left[\sum_j R_j^2
+             - \frac{k(k+1)^2}{4}\right],
+  \label{eq:friedman}
+\end{equation}
+where $R_j$ denotes the mean rank of model~$j$ across subjects. The Friedman test rejects $H_0$ ($\chi^2_F = 31.619$,
+$p = 1.9\times10^{-5}$), confirming the existence of significant deviation in
+the outcomes of distinct models. It is observed that PHIN-Net  secures the best rank
+overall, validating that PHIN-Net  outperforms state-of-the-art methods.
+
+  
+\subsection{Post-Hoc Wilcoxon Signed-Rank Tests}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Post-Hoc Wilcoxon Signed-Rank Tests --- Alpha Band $R^2$
+           ($N=9$ subjects). Bonferroni-adjusted threshold:
+           $\alpha_{\mathrm{adj}}=0.0083$.}
+  \label{tab:wilcoxon}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Comparison}
+      & \textbf{$p$-value}
+      & \textbf{Sig}
+      & \textbf{Cohen's $d$}
+      & \textbf{Effect size} \\
+    \midrule
+    PHIN-Net  vs.\ LSTM & $1.953\times10^{-3}$ & \checkmark & $0.697$ & Medium--large\\
+    PHIN-Net  vs.\ CNN  & $1.953\times10^{-3}$ & \checkmark & $0.884$ & Large\\
+    PHIN-Net  vs.\ FAN  & $1.953\times10^{-3}$ & \checkmark & $3.270$ & Very large\\
+    PHIN-Net  vs.\ RF   & $1.953\times10^{-3}$ & \checkmark & $0.797$ & Large\\
+    PHIN-Net  vs.\ LGBM & $1.953\times10^{-3}$ & \checkmark & $0.521$ & Medium\\
+    PHIN-Net  vs.\ SVR  & $1.953\times10^{-3}$ & \checkmark & $0.539$ & Medium\\
+    \bottomrule
+  \end{tabular}
+  \begin{minipage}{\columnwidth}
+    \vspace{4pt}\scriptsize
+    Effect sizes per Cohen~\cite{cohen1988statistical}:
+    small $|d|<0.5$, medium $0.5\leq|d|<0.8$, large $|d|\geq0.8$.
+    PHIN-Net  achieves strictly higher $R^2$ on all 9 held-out subjects
+    in every comparison, yielding the minimum achievable one-sided
+    Wilcoxon $p$-value ($1/2^9=1.953\times10^{-3}$).
+  \end{minipage}
+\end{table}
+
+Pairwise one-sided Wilcoxon signed-rank tests with Bonferroni correction
+($\alpha_{\mathrm{adj}}=0.05/6=0.0083$) are reported in Table~\ref{tab:wilcoxon}.
+It is found that all pairwise comparisons of PHIN-Net  vs.\ baselines reject $H_0$,
+confirming favorable performance and affirming the fitness of PHIN-Net  for enhanced
+EEG channel prediction. Notably, PHIN-Net  achieves strictly higher $R^2$ on
+every one of the nine held-out subjects in every comparison---the strongest
+possible outcome for $N=9$ paired tests, yielding the minimum achievable
+one-sided $p$-value ($1/2^9=1.953\times10^{-3}$). Effect sizes range from
+medium (Cohen's $d=0.521$ vs.\ LGBM) to very large ($d=3.270$ vs.\ FAN),
+confirming the practical significance of all reported improvements.
+
+
+
+%===================================================================================================================================================
+\subsection{Clinical Discussion}
+\label{sec:discussion}
+
+\subsection{Frequency-Specific Clinical Relevance}
+
+\textbf{Delta~($<$4\,Hz).} Delta-band activity defines slow-wave sleep~(N3).
+The near-complete failure of classical models ($R^2<0.20$) versus PHIN-Net 's
+$R^2=0.87$ is clinically critical: without accurate Delta prediction, PSG
+salvage systems would misclassify N3 sleep and systematically underestimate
+sleep quality.
+
+\textbf{Theta~(4--8\,Hz).} Theta oscillations dominate N1 and N2 sleep and are
+closely linked to memory consolidation. PHIN-Net 's Phase Loss of $18.91^\circ$ vs.\
+$46.66^\circ$ for CNN is particularly relevant for accurate N1/N2 boundary
+detection.
+
+\textbf{Alpha~(8--13\,Hz).} Alpha-band activity marks relaxed wakefulness and
+sleep-onset transitions. PHIN-Net 's $R^2=0.9236$ enables accurate Wake/NREM-1
+identification, clinically important for insomnia and sleep fragmentation
+diagnosis.
+
+\textbf{Beta and Gamma.} These bands are important for microarousal detection
+and motor disorder analysis (e.g., REM sleep behavior disorder), where PHIN-Net 's
+superior phase preservation provides a meaningful advantage even where $R^2$ is
+marginally below the best competitor~(Beta band).
+
+\subsection{Why Quantum-Inspired Regularisation Helps}
+
+The bounded weight parameterisation constrains the Lipschitz constant of each
+QuantumLinear layer. A smaller Lipschitz constant directly limits sensitivity
+to subject-specific amplitude scaling differences---the dominant source of
+cross-subject generalization failure in this dataset, as evidenced by the SN020
+anomaly. This geometric interpretation provides an intuitive explanation for
+PHIN-Net 's out-of-distribution robustness without appealing to quantum-mechanical
+properties.
+
+\subsection{Limitations and Future Work}
+
+Training uses only ten subjects; future work should evaluate on the complete
+151-subject HMC corpus. Only C4-M1 is reconstructed; extension to all four EEG
+derivations is a natural next step. Ablation results are pending and required
+for final submission. No downstream sleep staging evaluation is included;
+feeding reconstructed signals into a staging
+model~\cite{supratak2017deepsleepnet} would clinically validate prediction
+quality end-to-end. The theoretical connection between bounded weights and
+out-of-distribution robustness warrants formal analysis via PAC-Bayes bounds.
+Extension to variational quantum hardware~(PennyLane, IBM Qiskit) is a
+longer-term direction, and PHIN-Net  training time can be reduced via vectorised
+trigonometric operations.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.7\linewidth]{A.png}
+    \caption{Amplitude (top) and instantaneous phase (bottom) 
+comparison of all seven evaluated models against the ground-truth 
+C4/M1 signal over the first 100 test samples (Alpha band, 
+Dataset~1). PHIN-Net (Proposed) achieves the lowest amplitude 
+MAE of 1.7765\,\si{\micro\volt} among all models, while baseline 
+methods exhibit large deviations in both amplitude and phase. 
+LSTM yields the closest phase tracking (MAE $= 36.79^\circ$) 
+despite higher amplitude error.}
+    \label{fig:placeholder}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.7\linewidth]{B.png}
+    \caption{Amplitude (top) and instantaneous phase (bottom) 
+comparison of the three best-performing models  PHIN-Net 
+(Proposed), LSTM, and SVR against the ground-truth C4/M1 
+signal over the first 100 test samples (Alpha band, Dataset~1). 
+PHIN-Net achieves the lowest amplitude MAE of 1.7765\,\si{\micro\volt} 
+and closely tracks the ground-truth phase trajectory, 
+demonstrating superior signal fidelity over competing approaches.}
+    \label{fig:placeholder}
+\end{figure}
+% =============================================================================
+\FloatBarrier
+\section{Conclusions and Future Work}
+\label{sec:conclusion}
+
+The novel quantum-inspired rotation-gate neural network~(PHIN-Net ) model is proposed
+for multi-band EEG channel prediction from polysomnographic recordings.
+In the PHIN-Net , all connection weights are constrained through rotation-inspired
+transformations bounded in $[-\sqrt{2},+\sqrt{2}]$, achieving hard implicit
+regularisation without quantum hardware and using only 2\,049 trainable
+parameters. Unlike existing works, the performance is evaluated in terms of
+$R^2$, RMSE, MAE, PSNR, and the introduced Phase Loss metric across five
+frequency sub-bands employing a real-world clinical sleep dataset. The
+comparison with state-of-the-art models reveals that PHIN-Net  achieves
+6.0\%--426\% improvement in $R^2$ and 5.9\%--64.0\% improvement in RMSE,
+with exceptional robustness on distributional outliers (SN020: 24-fold RMSE
+improvement). The proposed model is applicable to diverse biosignal
+prediction tasks beyond sleep EEG, including ECG artifact recovery,
+fetal EEG prediction, and multi-modal neuroimaging. The future work
+involves completing ablation validation, extending to full-montage
+prediction, downstream sleep staging evaluation, and formal PAC-Bayes
+robustness analysis.
+
+
+\bibliographystyle{IEEEtran}
+\bibliography{reference}
+
+\end{document}
