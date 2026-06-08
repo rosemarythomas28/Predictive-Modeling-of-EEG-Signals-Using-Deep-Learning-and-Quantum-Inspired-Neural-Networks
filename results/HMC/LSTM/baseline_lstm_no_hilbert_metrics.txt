@@ -1,0 +1,33 @@
+BASELINE LSTM MODEL (NO HILBERT) - EVALUATION METRICS
+================================================================================
+
+Model Configuration:
+  - Total Parameters: 119,105
+  - Trainable Parameters: 119,105
+  - Total Train Time: 11364.80 seconds
+  - Inference Time (Combined Test Set): 53.5292 seconds
+
+TRAINING METRICS:
+  R²:              0.906752
+  MAE:             0.844994
+  MSE:             2.270689
+  RMSE:            1.506881
+  PSNR (dB):       31.3968
+  Phase Loss (deg):204108.3677°
+
+VALIDATION METRICS:
+  R²:              0.890886
+  MAE:             0.858865
+  MSE:             2.671619
+  RMSE:            1.634509
+  PSNR (dB):       30.6907
+  Phase Loss (deg):31741.1150°
+
+COMBINED TEST (FILES 11-21, EXCL 14) METRICS:
+  R²:              -0.584156
+  MAE:             4.797086
+  MSE:             83.096234
+  RMSE:            9.115714
+  PSNR (dB):       18.0132
+  Phase Loss (deg):265702.1416°
+
