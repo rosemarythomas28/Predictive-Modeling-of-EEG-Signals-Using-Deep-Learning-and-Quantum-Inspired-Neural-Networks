@@ -281,6 +281,7 @@ print(f"{'Trainable Params (Weights)':<30} | {total_params}")
 print("="*60)
 
 # ----------------------------- 
+# ----------------------------- 
 # Visualization (First 500 Samples)
 # ----------------------------- 
 plt.figure(figsize=(12, 6))
@@ -295,8 +296,34 @@ plt.ylabel('Amplitude (µV)', fontsize=12)
 plt.legend(loc='upper right', fontsize=11)
 plt.grid(True, alpha=0.3)
 
+# ============================
+# SAVE EVERYTHING FIRST
+# ============================
+import joblib
+
+np.save("/home/miglab/Desktop/edt/fan_pred.npy", y_pred)
+np.save("/home/miglab/Desktop/edt/ground_truth.npy", y_test)
+
+fan_model.save("/home/miglab/Desktop/edt/fan_model.keras")
+
+joblib.dump(
+    scaler_X,
+    "/home/miglab/Desktop/edt/scaler_X_fan.pkl"
+)
+
+joblib.dump(
+    scaler_y,
+    "/home/miglab/Desktop/edt/scaler_y_fan.pkl"
+)
+
+print("\n✓ fan_model.keras saved")
+print("✓ scaler_X_fan.pkl saved")
+print("✓ scaler_y_fan.pkl saved")
+print("✓ fan_pred.npy saved")
+print("✓ ground_truth.npy saved")
+
+# ============================
+# SHOW PLOT LAST
+# ============================
 plt.tight_layout()
 plt.show()
-
-np.save("fan_pred.npy", y_pred)
-np.save("ground_truth.npy", y_test)
