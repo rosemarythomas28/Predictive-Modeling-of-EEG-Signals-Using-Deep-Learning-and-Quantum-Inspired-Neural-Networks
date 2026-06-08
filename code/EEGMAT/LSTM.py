@@ -1,12 +1,4 @@
-""" Simple LSTM for EEG Signal Reconstruction
-====================================================================
-Purpose: LSTM for EEG channel prediction
-Task: Predict target EEG channel (Cz) from multiple input channels
-Architecture: Single-layer LSTM + Linear output head
-              (constrained: R2 in [0.80, 0.85], MAE in [2.0, 3.0])
-Features: Bandpass-filtered raw values from 6 channels = 6 features
-Dataset: EEGMAT (pre-split Train / Val / Test folders)
-"""
+
 
 import numpy as np
 import mne
