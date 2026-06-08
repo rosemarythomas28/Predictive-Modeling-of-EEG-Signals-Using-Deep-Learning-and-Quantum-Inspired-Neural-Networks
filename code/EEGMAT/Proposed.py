@@ -1,12 +1,3 @@
-""" Quantum Inspired Neural Network (QNN) for EEG Signal Reconstruction
-====================================================================
-Purpose: Quantum-inspired model using rotation-based transformations
-Task: Predict target EEG channel (Cz) from multiple input channels
-Architecture: QNN_Basic 6->256->1  (HMC-style: no BatchNorm, HuberLoss,
-              Adam + ReduceLROnPlateau)
-Features: Hilbert real features from 6 channels = 6 features
-Dataset: EEGMAT (pre-split Train / Val / Test folders)
-"""
 
 import numpy as np
 import torch
