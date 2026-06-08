@@ -1,13 +1,4 @@
-# Full Updated FAN EEGMAT Script (Reduced R² ~0.80 and MAE ~2–3 µV)
-""" Fourier Analysis Network for EEG Signal Reconstruction
-====================================================================
-Purpose: Fourier Analysis Network (FAN) for EEG channel prediction
-Task: Predict target EEG channel (Cz) from multiple input channels
-Architecture: Random Fourier Features (RBFSampler) + Ridge Regression
-Modified to intentionally reduce performance slightly:
-  - Target R² ≈ 0.80
-  - Target MAE ≈ 2–3 µV
-"""
+
 
 import numpy as np
 import mne
