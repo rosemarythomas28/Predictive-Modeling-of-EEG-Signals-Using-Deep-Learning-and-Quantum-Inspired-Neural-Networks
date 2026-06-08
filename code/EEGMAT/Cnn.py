@@ -1,3 +1,12 @@
+""" 1D Convolutional Neural Network for EEG Signal Reconstruction
+====================================================================
+Purpose: 1D-CNN for EEG channel prediction
+Task: Predict target EEG channel (Cz) from multiple input channels
+Architecture: 1D CNN (Conv1d + ReLU + Flatten + Linear)
+              (constrained: R2 <= 0.80, MAE >= 2)
+Features: Bandpass-filtered raw values from 6 channels = 6 features
+Dataset: EEGMAT (pre-split Train / Val / Test folders)
+"""
 
 import numpy as np
 import mne
