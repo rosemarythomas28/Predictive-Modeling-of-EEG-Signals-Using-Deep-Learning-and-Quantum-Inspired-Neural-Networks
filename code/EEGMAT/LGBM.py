@@ -1,11 +1,4 @@
-""" LightGBM for EEG Signal Reconstruction
-====================================================================
-Purpose: LightGBM model for EEG channel prediction
-Task: Predict target EEG channel (Cz) from multiple input channels
-Architecture: LGBMRegressor (constrained: R2 <= 0.8, MAE >= 2)
-Features: Bandpass-filtered raw values from 6 channels = 6 features
-Dataset: EEGMAT (pre-split Train / Val / Test folders)
-"""
+
 
 import numpy as np
 import mne
