@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="adSmRfPruIfPUhXAVwtJ">
+    <mxGraphModel dx="1813" dy="753" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="blk1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;              fillColor=#dae8fc;strokeColor=#6c8ebf;              fontFamily=Helvetica;fontSize=12;fontStyle=1;              align=center;verticalAlign=middle;" value="Raw EEG Signals&lt;br/&gt;&lt;font style=&#39;font-size:10px;font-style:normal&#39;&gt;C channels · f&lt;sub&gt;s&lt;/sub&gt; Hz&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="170" x="30" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="arr1" edge="1" parent="1" source="blk1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;              strokeColor=#555555;strokeWidth=2;              exitX=1;exitY=0.5;exitDx=0;exitDy=0;              entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="blk2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="blk2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;              fillColor=#e1d5e7;strokeColor=#9673a6;              fontFamily=Helvetica;fontSize=12;fontStyle=1;              align=center;verticalAlign=middle;" value="PLV-based Channel&lt;br/&gt;Selection (PCS)&lt;br/&gt;&lt;font style=&#39;font-size:10px;font-style:normal&#39;&gt;Top-K channels&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="170" x="240" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="arr2" edge="1" parent="1" source="blk2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;              strokeColor=#555555;strokeWidth=2;              exitX=1;exitY=0.5;exitDx=0;exitDy=0;              entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="blk3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="blk3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;              fillColor=#d5e8d4;strokeColor=#82b366;              fontFamily=Helvetica;fontSize=12;fontStyle=1;              align=center;verticalAlign=middle;" value="Signal Preprocessing&lt;br/&gt;&lt;font style=&#39;font-size:10px;font-style:normal&#39;&gt;Notch → Bandpass → MAD clip&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="170" x="450" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="arr3" edge="1" parent="1" source="blk3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;              strokeColor=#555555;strokeWidth=2;              exitX=1;exitY=0.5;exitDx=0;exitDy=0;              entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="blk4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="blk4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;              fillColor=#fff2cc;strokeColor=#d6b656;              fontFamily=Helvetica;fontSize=12;fontStyle=1;              align=center;verticalAlign=middle;" value="Hilbert Feature&lt;br/&gt;Extraction&lt;br/&gt;&lt;font style=&#39;font-size:10px;font-style:normal&#39;&gt;x(n) = [s, ŝ]&lt;sup&gt;K&lt;/sup&gt; ∈ ℝ&lt;sup&gt;d&lt;/sup&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="170" x="660" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="arr4" edge="1" parent="1" source="blk4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;              strokeColor=#555555;strokeWidth=2;              exitX=1;exitY=0.5;exitDx=0;exitDy=0;              entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="blk5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="blk5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;              fillColor=#d9b3ff;strokeColor=#6e3db3;              fontFamily=Helvetica;fontSize=12;fontStyle=1;              align=center;verticalAlign=middle;" value="PHIN-Net&lt;br/&gt;&lt;font style=&#39;font-size:10px;font-style:normal&#39;&gt;Quantum-Inspired Network&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="170" x="870" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="arr5" edge="1" parent="1" source="blk5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;              strokeColor=#555555;strokeWidth=2;              exitX=1;exitY=0.5;exitDx=0;exitDy=0;              entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="blk6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="blk6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;              fillColor=#f8cecc;strokeColor=#b85450;              fontFamily=Helvetica;fontSize=12;fontStyle=1;              align=center;verticalAlign=middle;" value="Predicted EEG&lt;br/&gt;Channel&lt;br/&gt;&lt;font style=&#39;font-size:10px;font-style:normal&#39;&gt;ŷ(n) [μV]&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="170" x="1080" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;              align=center;verticalAlign=top;fontSize=10;fontColor=#444444;" value="Step 1" vertex="1">
+          <mxGeometry height="20" width="170" x="30" y="148" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl2" parent="1" style="text;html=1;strokeColor=none;fillColor=none;              align=center;verticalAlign=top;fontSize=10;fontColor=#444444;" value="Step 2" vertex="1">
+          <mxGeometry height="20" width="170" x="240" y="148" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl3" parent="1" style="text;html=1;strokeColor=none;fillColor=none;              align=center;verticalAlign=top;fontSize=10;fontColor=#444444;" value="Step 3" vertex="1">
+          <mxGeometry height="20" width="170" x="450" y="148" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl4" parent="1" style="text;html=1;strokeColor=none;fillColor=none;              align=center;verticalAlign=top;fontSize=10;fontColor=#444444;" value="Step 4" vertex="1">
+          <mxGeometry height="20" width="170" x="660" y="148" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl5" parent="1" style="text;html=1;strokeColor=none;fillColor=none;              align=center;verticalAlign=top;fontSize=10;fontColor=#444444;" value="Step 5" vertex="1">
+          <mxGeometry height="20" width="170" x="870" y="148" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl6" parent="1" style="text;html=1;strokeColor=none;fillColor=none;              align=center;verticalAlign=top;fontSize=10;fontColor=#444444;" value="Step 6" vertex="1">
+          <mxGeometry height="20" width="170" x="1080" y="148" as="geometry" />
+        </mxCell>
+        <mxCell id="grp" parent="1" style="rounded=1;whiteSpace=wrap;html=1;              fillColor=#f3eeff;strokeColor=#6e3db3;              dashed=1;strokeWidth=2;              fontSize=12;fontStyle=1;fontColor=#6e3db3;              verticalAlign=top;spacingTop=8;align=center;" value="PHIN-Net — Internal Architecture" vertex="1">
+          <mxGeometry height="150" width="1050" x="30" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="ql1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;              fillColor=#d9b3ff;strokeColor=#6e3db3;              fontFamily=Helvetica;fontSize=11;fontStyle=1;              align=center;verticalAlign=middle;" value="QuantumLinear Layer 1&lt;br/&gt;&lt;font style=&#39;font-size:9px;font-style:normal&#39;&gt;Angle enc. → Rot. weight → Lin. comb.&lt;/font&gt;" vertex="1">
+          <mxGeometry height="60" width="220" x="60" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="aqla" edge="1" parent="1" source="ql1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;              strokeColor=#6e3db3;strokeWidth=2;" target="act1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="act1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;              fillColor=#fff2cc;strokeColor=#d6b656;              fontFamily=Helvetica;fontSize=11;fontStyle=1;              align=center;verticalAlign=middle;" value="Activation&lt;br/&gt;&lt;font style=&#39;font-size:9px;font-style:normal&#39;&gt;h&lt;sup&gt;(1)&lt;/sup&gt; ∈ ℝ&lt;sup&gt;256&lt;/sup&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="60" width="130" x="330" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="aqlb" edge="1" parent="1" source="act1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;              strokeColor=#6e3db3;strokeWidth=2;" target="ql2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ql2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;              fillColor=#d9b3ff;strokeColor=#6e3db3;              fontFamily=Helvetica;fontSize=11;fontStyle=1;              align=center;verticalAlign=middle;" value="QuantumLinear Layer 2&lt;br/&gt;&lt;font style=&#39;font-size:9px;font-style:normal&#39;&gt;Angle enc. → Rot. weight → Lin. comb.&lt;/font&gt;" vertex="1">
+          <mxGeometry height="60" width="220" x="510" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="aqlc" edge="1" parent="1" source="ql2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;              strokeColor=#6e3db3;strokeWidth=2;" target="act2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="act2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;              fillColor=#fff2cc;strokeColor=#d6b656;              fontFamily=Helvetica;fontSize=11;fontStyle=1;              align=center;verticalAlign=middle;" value="Activation&lt;br/&gt;&lt;font style=&#39;font-size:9px;font-style:normal&#39;&gt;ŷ&lt;sub&gt;s&lt;/sub&gt; ∈ ℝ&lt;/font&gt;" vertex="1">
+          <mxGeometry height="60" width="130" x="780" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="kp" parent="1" style="rounded=1;whiteSpace=wrap;html=1;              fillColor=#f3eeff;strokeColor=#6e3db3;              fontFamily=Helvetica;fontSize=10;              align=left;verticalAlign=middle;spacingLeft=10;" value="&lt;b&gt;&lt;font color=&#39;#6e3db3&#39;&gt;Key Properties&lt;/font&gt;&lt;/b&gt;&lt;br/&gt;• |R&lt;sub&gt;ij&lt;/sub&gt;| ≤ √2 (hard weight bound)&lt;br/&gt;• Huber loss (δ = 1.0)&lt;br/&gt;• 2,049 total parameters&lt;br/&gt;• No extra hyperparameters" vertex="1">
+          <mxGeometry height="100" width="220" x="1100" y="215" as="geometry" />
+        </mxCell>
+        <mxCell id="akp" edge="1" parent="1" source="grp" style="edgeStyle=orthogonalEdgeStyle;rounded=0;              dashed=1;strokeColor=#6e3db3;strokeWidth=1;              exitX=1;exitY=0.5;exitDx=0;exitDy=0;              entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="kp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="zoom" edge="1" parent="1" source="blk5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;              dashed=1;strokeColor=#6e3db3;strokeWidth=1.5;              exitX=0.5;exitY=1;exitDx=0;exitDy=0;              entryX=0.45;entryY=0;entryDx=0;entryDy=0;              endArrow=open;endFill=0;" target="grp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
