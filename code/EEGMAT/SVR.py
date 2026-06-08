@@ -1,9 +1,3 @@
-# Full Updated SVR EEGMAT Script (Reduced Performance Version)
-
-# ============================================================================
-# SUPPORT VECTOR REGRESSION FOR EEG RECONSTRUCTION (REDUCED PERFORMANCE)
-# Target: R2 ~0.80 and MAE ~2–3
-# ============================================================================
 
 import numpy as np
 import mne
