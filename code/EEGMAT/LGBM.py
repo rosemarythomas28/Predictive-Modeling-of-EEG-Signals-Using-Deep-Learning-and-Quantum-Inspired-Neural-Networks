@@ -131,17 +131,7 @@ print(f"   - X range: [{X_train.min():.4f}, {X_train.max():.4f}]")
 print(f"   - y range: [{y_train.min():.4f}, {y_train.max():.4f}]")
 print(f"   - Train: {X_train.shape[0]:,} | Val: {X_val.shape[0]:,} | Test: {X_test.shape[0]:,}")
 
-# ============================================================================
-# LIGHTGBM — deliberately constrained to keep R2 <= 0.8 and MAE >= 2
-#   Key knobs used:
-#     • low n_estimators (80) + small num_leaves (8) → weak learner
-#     • low learning_rate (0.03)                     → slow convergence
-#     • high min_child_samples (500)                 → coarse splits
-#     • high min_child_weight (50)                   → heavier regularisation
-#     • high lambda_l1/l2 (10)                       → strong shrinkage
-#     • low max_bin (32)                             → coarse histogram
-#     • feature_fraction / bagging_fraction (0.5)    → high variance noise
-# ============================================================================
+
 print(f"\n{'='*80}")
 print(f"TRAINING LIGHTGBM REGRESSOR")
 print(f"{'='*80}")
