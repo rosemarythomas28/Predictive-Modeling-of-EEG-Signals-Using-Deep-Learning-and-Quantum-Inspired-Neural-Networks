@@ -52,26 +52,7 @@ print(f"  - learning_rate  : 5e-4")
 print(f"  - weight_decay   : 5e-3  (L2 regularisation)")
 print(f"  - Device         : {DEVICE}")
 
-# ============================================================================
-# SIMPLE LSTM MODEL
-#   Tuned to land R2 in [0.80, 0.85] and MAE in [2.0, 3.0]:
-#     • hidden_size=16   → small hidden state → moderate capacity
-#     • num_layers=1     → single recurrent layer → no deep stacking
-#     • dropout=0.3      → input-side dropout → light regularisation
-#     • weight_decay=5e-3→ L2 penalty → prevents over-fitting
-#     • epochs=8         → limited training → sits in mid-performance zone
-#
-#   The model treats each sample as a sequence of length 1 with 6 features,
-#   i.e. input shape (batch, seq_len=1, input_size=6).
-#   The LSTM returns its last hidden state h_n (batch, hidden_size=16),
-#   which is projected to the scalar output by a Linear(16 → 1) head.
-#
-#   Feature importances are approximated by computing the L1 norm of each
-#   input feature's slice in the LSTM input-hidden weight matrix W_ih
-#   (shape: 4*hidden, input_size).  Summing across all 4 gates gives a
-#   per-channel relevance score that mirrors the approach in the FAN/CNN
-#   variants.
-# ============================================================================
+
 class SimpleLSTM(nn.Module):
     """
     Single-layer LSTM for point-wise EEG channel regression.
