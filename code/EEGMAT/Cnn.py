@@ -1,11 +1,5 @@
 """ 1D Convolutional Neural Network for EEG Signal Reconstruction
 ====================================================================
-Purpose: 1D-CNN for EEG channel prediction
-Task: Predict target EEG channel (Cz) from multiple input channels
-Architecture: 1D CNN (Conv1d + ReLU + Flatten + Linear)
-              (constrained: R2 <= 0.80, MAE >= 2)
-Features: Bandpass-filtered raw values from 6 channels = 6 features
-Dataset: EEGMAT (pre-split Train / Val / Test folders)
 """
 
 import numpy as np
@@ -59,22 +53,7 @@ print(f"  - learning_rate  : 1e-3")
 print(f"  - weight_decay   : 1e-2  (L2 regularisation)")
 print(f"  - Device         : {DEVICE}")
 
-# ============================================================================
-# 1D CNN MODEL
-#   Deliberately constrained to keep R2 <= 0.80 and MAE >= 2:
-#     • out_channels=8   → very few conv filters    → low representational capacity
-#     • kernel_size=3    → narrow receptive field   → minimal temporal context
-#     • weight_decay=1e-2→ heavy L2 regularisation  → strong bias
-#     • epochs=10        → early stopping by design → underfitting regime
-#
-#   The model treats each sample as a sequence of length 1 with 6 channels,
-#   i.e. input shape (batch, 6, 1).  The conv layer maps 6 → 8 feature maps,
-#   which are flattened and projected to the scalar output.
-#
-#   Feature importances are derived by taking the L1 norm of each input
-#   channel's slice in the first conv weight tensor W (shape: 8, 6, 3),
-#   giving a per-original-channel relevance score.
-# ============================================================================
+
 class CNN1D(nn.Module):
     """
     Minimal 1D CNN for point-wise EEG channel regression.
