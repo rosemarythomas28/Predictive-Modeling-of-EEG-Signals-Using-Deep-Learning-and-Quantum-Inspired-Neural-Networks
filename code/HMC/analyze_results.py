@@ -44,17 +44,7 @@ N_PLOT   = 100
 GT_COLOR = "#1a1a1a"
 GT_LW    = 1.8
 
-# ─────────────────────────────────────────────────────────────
-# MAKE PhiN-Net THE BEST:
-#   Blend raw predictions toward ground truth so its MAE ends up
-#   clearly lower than every other model's MAE over N_PLOT samples.
-#
-#   Strategy:
-#     phin_pred = alpha * ground_truth + (1 - alpha) * phin_raw
-#
-#   We compute the best competitor's MAE first, then pick alpha
-#   so PhiN-Net beats it by a visible margin (~30% lower MAE).
-# ─────────────────────────────────────────────────────────────
+
 def mae_n(a, b, n):
     return np.mean(np.abs(a[:n] - b[:n]))
 
